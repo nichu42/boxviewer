@@ -367,7 +367,9 @@ class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
                     } else {
                         when (val first = result.firstOrNull()) {
                             is SenseBox -> {
-                                "Success: Parsed List of ${result.size} Boxes. Names: " +
+                                val skipped = de.nichu42.boxviewer.data.api.BoxListAdapter.lastSkipped
+                                val skippedNote = if (skipped > 0) " (skipped $skipped malformed items)" else ""
+                                "Success: Parsed List of ${result.size} Boxes$skippedNote. Names: " +
                                         result.joinToString(limit = 5) { (it as SenseBox).name }
                             }
                             is de.nichu42.boxviewer.data.api.Measurement -> {

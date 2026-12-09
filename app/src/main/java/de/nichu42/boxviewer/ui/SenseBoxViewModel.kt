@@ -516,25 +516,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun getSensorLastMeasurementDate(sensor: de.nichu42.boxviewer.data.api.Sensor): java.util.Date? {
         val m = sensor.lastMeasurement ?: return null
-        val formats = listOf(
-            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss"
-        )
-        m.createdAt?.let { ts ->
-            if (ts.length >= 19) {
-                for (format in formats) {
-                    try {
-                        val sdf = java.text.SimpleDateFormat(format, java.util.Locale.US).apply {
-                            timeZone = java.util.TimeZone.getTimeZone("UTC")
-                            isLenient = true
-                        }
-                        val parsedDate = sdf.parse(ts)
-                        if (parsedDate != null) return parsedDate
-                    } catch (_: Exception) {}
-                }
-            }
-        }
+        de.nichu42.boxviewer.util.ApiTimestamps.parse(m.createdAt)?.let { return it }
         return m.value?.let { v ->
             parseObjectIdTimestamp(v)
         }
@@ -575,18 +557,24 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         }
 
         val sensorsList = box.sensors
-        if (sensorsList == null) {
-            boxLastUpdatedCache[box.id] = -1L
-            return null
+        if (sensorsList != null) {
+            val dates = sensorsList.mapNotNull { getSensorLastMeasurementDate(it) }
+            val maxDate = dates.maxOrNull()
+            if (maxDate != null) {
+                boxLastUpdatedCache[box.id] = maxDate.time
+                return maxDate
+            }
         }
-        val dates = sensorsList.mapNotNull { getSensorLastMeasurementDate(it) }
-        val maxDate = dates.maxOrNull()
-        if (maxDate != null) {
-            boxLastUpdatedCache[box.id] = maxDate.time
+        // Compact list results (near/name search) embed no sensors; fall back to
+        // the box-level timestamps so recency filtering and labels keep working.
+        val fallback = de.nichu42.boxviewer.util.ApiTimestamps.parse(box.lastMeasurementAt)
+            ?: de.nichu42.boxviewer.util.ApiTimestamps.parse(box.updatedAt)
+        if (fallback != null) {
+            boxLastUpdatedCache[box.id] = fallback.time
         } else {
             boxLastUpdatedCache[box.id] = -1L
         }
-        return maxDate
+        return fallback
     }
 
     fun formatLastUpdated(box: SenseBox): String {
@@ -609,27 +597,10 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun formatMeasurementTime(sensors: List<SensorCacheEntity>): String {
         if (sensors.isEmpty()) return ""
-        val formats = listOf(
-            "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss'Z'",
-            "yyyy-MM-dd'T'HH:mm:ss"
-        )
         val dates = sensors.mapNotNull { sensor ->
             val ts = sensor.updatedAt ?: return@mapNotNull null
-            if (ts.length >= 19) {
-                for (format in formats) {
-                    try {
-                        val sdf = java.text.SimpleDateFormat(format, java.util.Locale.US).apply {
-                            timeZone = java.util.TimeZone.getTimeZone("UTC")
-                            isLenient = true
-                        }
-                        val parsedDate = sdf.parse(ts)
-                        if (parsedDate != null) return@mapNotNull parsedDate
-                    } catch (_: Exception) {
-                    }
-                }
-            }
-            parseObjectIdTimestamp(ts)
+            de.nichu42.boxviewer.util.ApiTimestamps.parse(ts)
+                ?: parseObjectIdTimestamp(ts)
         }
         val maxDate = dates.maxOrNull() ?: return ""
         return try {

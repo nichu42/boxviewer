@@ -45,7 +45,10 @@ class MeasurementAdapter : JsonAdapter<Measurement>() {
                         val parsed = readNextAsString(reader)
                         value = if (isHexId(parsed)) null else parsed
                     }
-                    "createdAt" -> createdAt = readNextAsString(reader)
+                    // Detail payloads use "createdAt"; history payloads
+                    // (GET /boxes/{id}/data/{sensor}) use "time".
+                    "createdAt", "time", "created_at" -> createdAt =
+                        de.nichu42.boxviewer.util.ApiTimestamps.normalizeToIsoUtc(readNextAsString(reader))
                     else -> reader.skipValue()
                 }
             }

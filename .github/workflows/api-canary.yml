@@ -1,0 +1,87 @@
+name: API shape canary
+
+# Daily check that the third-party APIs BoxViewer depends on still return the
+# shapes the app parses (openSenseMap, Photon, Nominatim). Server-side drift
+# here used to break search/history silently — this files an issue when it
+# happens again, and closes it once shapes are healthy.
+#
+# Request budget per run is ~8 lightweight calls (Nominatim paced at 1 req/s
+# per its usage policy), so a daily schedule is negligible load.
+
+on:
+  schedule:
+    - cron: '0 6 * * *' # daily, off-peak EU
+  workflow_dispatch:
+
+concurrency:
+  group: api-canary
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Run API shape checks
+        id: canary
+        run: |
+          set +e
+          python3 scripts/check_api_shapes.py > canary-output.txt 2>&1
+          echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+          if grep -q '^\[SKIP\]' canary-output.txt; then
+            echo "log_has_skips=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "log_has_skips=no" >> "$GITHUB_OUTPUT"
+          fi
+          cat canary-output.txt
+          exit 0
+
+      - name: Ensure canary label exists
+        if: steps.canary.outputs.exit_code == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh label create api-canary --description "Automated external API shape check" --color "F9D0C4" 2>/dev/null || true
+
+      - name: File or update issue on failure
+        # Exit 1 = a reachable service changed shape. Unreachable services are
+        # skipped by the script (exit 0) and never file issues — uptime is
+        # watched by status.boxviewer.app, not by this canary.
+        if: steps.canary.outputs.exit_code == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RUN_URL="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          LOG="$(tail -c 6000 canary-output.txt)"
+          EXISTING="$(gh issue list --label api-canary --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "Still failing on $(date -u +%F) — [run log]($RUN_URL):
+          \`\`\`
+          $LOG
+          \`\`\`"
+          else
+            gh issue create --title "External API shape check failed" --label api-canary --body "The scheduled API shape check (\`scripts/check_api_shapes.py\`) failed — a third-party API (openSenseMap, Photon, or Nominatim) answered but changed its response shape. Each request is retried 3× before failing, and unreachable services are skipped rather than reported, so this is drift, not downtime. Check whether the app's parsing needs updating.
+
+          [Run log]($RUN_URL):
+          \`\`\`
+          $LOG
+          \`\`\`"
+          fi
+
+      - name: Close issue on recovery
+        # Only when everything answered and held its shape. A run with skipped
+        # (unreachable) services must not close a drift issue.
+        if: steps.canary.outputs.exit_code == '0' && ! contains(steps.canary.outputs.log_has_skips, 'yes')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          EXISTING="$(gh issue list --label api-canary --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$EXISTING" ]; then
+            gh issue comment "$EXISTING" --body "Shapes are healthy again (run $(date -u +%F)) — closing."
+            gh issue close "$EXISTING"
+          fi

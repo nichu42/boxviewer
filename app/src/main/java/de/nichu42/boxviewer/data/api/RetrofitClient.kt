@@ -12,6 +12,15 @@ object RetrofitClient {
     private const val BASE_URL = "https://api.opensensemap.org/"
 
     private val moshi = Moshi.Builder()
+        .add(SenseBox::class.java, SenseBoxAdapter())
+        .add(
+            com.squareup.moshi.Types.newParameterizedType(List::class.java, SenseBox::class.java),
+            BoxListAdapter()
+        )
+        .add(
+            com.squareup.moshi.Types.newParameterizedType(List::class.java, String::class.java),
+            StatsAdapter()
+        )
         .add(Measurement::class.java, MeasurementAdapter())
         .addLast(KotlinJsonAdapterFactory())
         .build()

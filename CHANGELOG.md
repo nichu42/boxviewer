@@ -4,6 +4,12 @@ All notable changes to the BoxViewer project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.60] - 2026-12-09
+
+### Fixed
+- **Search & History After openSenseMap API Change**: The openSenseMap API changed its response format: search results now come in a compact shape (breaking location and name search with an `_id` error), and sensor history uses a different timestamp field and format (silently emptying chart labels). Search, history charts, and statistics parsing were updated to the new format, with more tolerance so a single unexpected entry can no longer break a whole search.
+- **API Shape Canary**: New `scripts/check_api_shapes.py` checks the app's assumptions about all third-party APIs (openSenseMap, Photon, Nominatim) against the live services. It runs daily via `.github/workflows/api-canary.yml`, which files an `api-canary` issue when a reachable API changed shape (and closes it on recovery). Each request is retried before giving up, and unreachable services are skipped rather than reported, so flaky downtime never pages anyone.
+
 ## [0.58] - 2026-11-24
 
 ### Changed

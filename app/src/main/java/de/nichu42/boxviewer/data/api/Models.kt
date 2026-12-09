@@ -12,7 +12,11 @@ data class SenseBox(
     val model: String?,
     @param:Json(name = "grouptag") val grouptagRaw: Any?,
     val currentLocation: CurrentLocation?,
-    val sensors: List<Sensor>?
+    val sensors: List<Sensor>?,
+    // Present on compact list results (GET /boxes?near=… / ?name=…); also on detail.
+    // Used as a last-updated fallback when no sensor measurements are embedded.
+    val updatedAt: String? = null,
+    val lastMeasurementAt: String? = null
 ) {
     val grouptag: String?
         get() = when (val tag = grouptagRaw) {
