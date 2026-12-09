@@ -367,7 +367,14 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
                 }
 
                 // 2. Photon (EU-based) OSM geocoder as the primary fallback, then Nominatim.
-                val photonAddresses = photonForwardGeocode(query)
+                // Photon (photon.komoot.io) is currently timing out (Dec 2026 canary SKIP),
+                // so bound it to 4s — otherwise autocomplete waits 15s before Nominatim runs.
+                val photonAddresses = try {
+                    kotlinx.coroutines.withTimeoutOrNull(4000) { photonForwardGeocode(query) } ?: emptyList()
+                } catch (e: Exception) {
+                    e.printStackTrace()
+                    emptyList()
+                }
                 val osmAddresses = photonAddresses.ifEmpty { nominatimForwardGeocode(query) }
 
                 // 3. Combine all lists, filter duplicates by label, and take up to 3-5 results
@@ -794,8 +801,15 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
             }
         }
 
-        // 2. Fallback to Photon (EU-based), then Nominatim
-        val photonLabel = photonReverseGeocode(lat, lng, fullAddress)
+        // 2. Fallback to Photon (EU-based), then Nominatim.
+        // Bound Photon: it currently hangs (Dec 2026) and would delay every
+        // reverse-geocode (GPS label, box locations) by the 15s OkHttp timeout.
+        val photonLabel = try {
+            kotlinx.coroutines.withTimeoutOrNull(4000) { photonReverseGeocode(lat, lng, fullAddress) } ?: ""
+        } catch (e: Exception) {
+            e.printStackTrace()
+            ""
+        }
         if (photonLabel.isNotBlank()) return photonLabel
 
         return nominatimReverseGeocode(lat, lng, fullAddress)
@@ -1346,8 +1360,23 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
                     }
                 }
 
-                if (!addresses.isNullOrEmpty()) {
-                    val address = addresses[0]
+                // Native Geocoder is empty on de-Googled ROMs — fall back to OSM
+                // (Photon bounded, then Nominatim) so typed search works offline-Google.
+                val fallbackAddresses = if (addresses.isNullOrEmpty()) {
+                    try {
+                        val photon = kotlinx.coroutines.withTimeoutOrNull(4000) {
+                            photonForwardGeocode(locationName.trim())
+                        } ?: emptyList()
+                        photon.ifEmpty { nominatimForwardGeocode(locationName.trim()) }
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        emptyList()
+                    }
+                } else emptyList()
+                val resolved = if (!addresses.isNullOrEmpty()) addresses else fallbackAddresses
+
+                if (!resolved.isNullOrEmpty()) {
+                    val address = resolved[0]
                     val lat = address.latitude
                     val lng = address.longitude
                     lastSearchedCoords.value = Pair(lng, lat)

@@ -120,7 +120,9 @@ def main() -> int:
 def check_opensensemap() -> None:
     print("== openSenseMap ==")
     # 1. Compact list shape: GET /boxes?near=...
-    near = get_osm("/boxes?near=13.4,52.5&maxDistance=25000")
+    # NOTE: API expects near=lat,lon (verified live 2026-12-09:
+    # near=50.14,8.75 finds Hanau, near=8.75,50.14 finds nothing).
+    near = get_osm("/boxes?near=52.5,13.4&maxDistance=25000")
     check("near returns a non-empty list", isinstance(near, list) and len(near) > 0,
           f"got {type(near).__name__} len={len(near) if isinstance(near, list) else '?'}")
     if isinstance(near, list) and near:

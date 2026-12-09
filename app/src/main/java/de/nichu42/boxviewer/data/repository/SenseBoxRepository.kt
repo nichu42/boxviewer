@@ -247,14 +247,19 @@ class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
     }
 
     suspend fun findNearBoxes(longitude: Double, latitude: Double, maxDistanceMeters: Int): List<SenseBox> = withContext(Dispatchers.IO) {
+        // NOTE: openSenseMap expects near=lat,lon (verified live 2026-12-09:
+        // near=50.14,8.75 finds Hanau boxes, near=8.75,50.14 finds nothing).
+        // Params stay (longitude, latitude) to avoid touching all callers;
+        // only the wire order is lat,lon here.
+        val nearParam = "$latitude,$longitude"
         val url = "https://api.opensensemap.org/boxes".toHttpUrlOrNull()!!
             .newBuilder()
-            .addQueryParameter("near", "$longitude,$latitude")
+            .addQueryParameter("near", nearParam)
             .addQueryParameter("maxDistance", maxDistanceMeters.toString())
             .build()
             .toString()
         logApiCall(url) {
-            api.getBoxesNear("$longitude,$latitude", maxDistanceMeters)
+            api.getBoxesNear(nearParam, maxDistanceMeters)
         }
     }
 

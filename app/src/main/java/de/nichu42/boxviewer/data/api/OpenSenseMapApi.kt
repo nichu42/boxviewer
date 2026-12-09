@@ -12,7 +12,7 @@ interface OpenSenseMapApi {
 
     @GET("boxes")
     suspend fun getBoxesNear(
-        @Query("near") near: String, // "longitude,latitude"
+        @Query("near") near: String, // "latitude,longitude" — API expects lat,lon (verified live 2026-12-09)
         @Query("maxDistance") maxDistance: Int // in meters
     ): List<SenseBox>
 

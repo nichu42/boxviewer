@@ -4,6 +4,13 @@ All notable changes to the BoxViewer project will be documented in this file.
 
 ## [Unreleased]
 
+## [0.61] - 2026-12-09
+
+### Fixed
+- **Location Search Returned Wrong Continent (`near=` Lat/Lon Swap)**: The app sent `near=lon,lat` but api.opensensemap.org expects `near=lat,lon` (verified live: `near=50.14,8.75` finds Hanau, `near=8.75,50.14` finds nothing). GPS/location search therefore returned far-away boxes (e.g. Somalia for a Hanau query) which the local distance filter correctly excluded — shown as “found but filtered out”. The request order is fixed and the canary now queries `near=52.5,13.4`.
+- **Typed Search Failed on De-Googled Devices**: `searchByLocation()` only used the native `Geocoder`, which is empty without Google backends. It now falls back to Photon (4s bounded) → Nominatim so Enter/search works without picking a suggestion.
+- **Autocomplete Stalled on Dead Photon**: `photon.komoot.io` currently hangs (canary SKIP/timeout), blocking suggestions for the 15s OkHttp timeout before Nominatim ran. Photon forward/reverse calls are now bounded to 4s (`withTimeoutOrNull`) so Nominatim answers within ~1s. Photon stays primary per policy; it is reused automatically on recovery.
+
 ## [0.60] - 2026-12-09
 
 ### Fixed
