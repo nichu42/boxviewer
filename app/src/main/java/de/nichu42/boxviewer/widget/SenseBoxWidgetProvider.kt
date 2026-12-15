@@ -450,44 +450,58 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                 }
             }
 
-            // Retrieve options for responsive size adaptations
+            // Retrieve options for responsive size adaptations. Some launchers omit individual
+            // options or report 0, so fall back to the provider metadata before deciding sizes.
             val appWidgetManager = AppWidgetManager.getInstance(context)
-            val options = appWidgetManager.getAppWidgetOptions(config.widgetId)
-            val minWidth = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH) ?: 0
-            val minHeight = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT) ?: 0
+            val options = runCatching { appWidgetManager.getAppWidgetOptions(config.widgetId) }.getOrNull()
+            val widgetInfo = runCatching { appWidgetManager.getAppWidgetInfo(config.widgetId) }.getOrNull()
+            fun sizeOption(key: String, fallback: Int): Int {
+                val value = options?.getInt(key) ?: 0
+                return if (value > 0) value else fallback
+            }
+            val minWidth = sizeOption(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+            val minHeight = sizeOption(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, widgetInfo?.minHeight ?: 0)
             // Use the largest of the reported height bounds so a widget that was resized
             // taller than its minimum still gets enough rows to fill the available space
             // instead of leaving blank space at the top and bottom of the widget.
-            val maxHeight = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT) ?: 0
+            val maxHeight = sizeOption(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
             val effectiveHeight = maxOf(minHeight, maxHeight)
 
-            val actualIsMetricMode = if (minHeight in 1..74) {
-                // Too short to display a list, dynamically adapt by forcing metric highlight
-                true
-            } else {
-                config.visualizationType == "GRID"
+            val layoutMode = WidgetLayoutPolicy.selectLayoutMode(effectiveHeight, config.visualizationType)
+            val isCompactMetric = layoutMode == WidgetLayoutMode.COMPACT_METRIC
+            val actualIsMetricMode = layoutMode != WidgetLayoutMode.LIST
+            val layoutId = when (layoutMode) {
+                WidgetLayoutMode.COMPACT_METRIC -> R.layout.widget_layout_metric_compact
+                WidgetLayoutMode.FULL_METRIC -> R.layout.widget_layout_metric
+                WidgetLayoutMode.LIST -> R.layout.widget_layout_list
             }
-
-            val layoutId = if (actualIsMetricMode) R.layout.widget_layout_metric else R.layout.widget_layout_list
             val views = RemoteViews(context.packageName, layoutId)
 
             // Setup box details with size-dependent visibility constraints
-            val showBoxName = config.showBoxName && (minWidth == 0 || minWidth >= 120)
-            val showUpdateTime = config.showUpdateTime && (minWidth == 0 || minWidth >= 80)
-            val showRefreshButton = config.showRefreshButton && (minWidth == 0 || minWidth >= 140)
-            val showConfigButton = config.showConfigButton && (minWidth == 0 || minWidth >= 140)
+            val headerVisibility = WidgetLayoutPolicy.resolveHeaderVisibility(
+                widthDp = minWidth,
+                compact = isCompactMetric,
+                showBoxName = config.showBoxName,
+                showUpdateTime = config.showUpdateTime,
+                showRefreshButton = config.showRefreshButton,
+                showConfigButton = config.showConfigButton
+            )
+            val showBoxName = headerVisibility.showBoxName
+            val showUpdateTime = headerVisibility.showUpdateTime
+            val showRefreshButton = headerVisibility.showRefreshButton
+            val showConfigButton = headerVisibility.showConfigButton
 
-            val hasVisibleHeaderElements = showBoxName || showUpdateTime || showRefreshButton || showConfigButton
+            val hasVisibleHeaderElements = headerVisibility.hasVisibleHeaderElements
             views.setViewVisibility(R.id.widget_header, if (hasVisibleHeaderElements) View.VISIBLE else View.GONE)
 
-            val textScale = config.textScale
+            val textScale = WidgetLayoutPolicy.effectiveTextScale(isCompactMetric, config.textScale)
 
             if (hasVisibleHeaderElements) {
                 views.setTextViewText(R.id.widget_box_name, config.boxName)
                 views.setViewVisibility(R.id.widget_box_name, if (showBoxName) View.VISIBLE else View.GONE)
 
-                // Format date string
-                val showFullTime = minWidth == 0 || minWidth >= 160
+                // Format date string. Compact widgets always use the short time-only format.
+                val showFullTime = WidgetLayoutPolicy.shouldShowFullTime(minWidth, isCompactMetric)
                 val updatedString = if (config.lastFetchedTime > 0) {
                     val df = SimpleDateFormat(context.getString(R.string.time_format), Locale.getDefault())
                     val timeStr = df.format(Date(config.lastFetchedTime))
@@ -498,12 +512,14 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_update_time, updatedString)
                 views.setViewVisibility(R.id.widget_update_time, if (showUpdateTime) View.VISIBLE else View.GONE)
 
-                views.setTextViewTextSize(R.id.widget_box_name, android.util.TypedValue.COMPLEX_UNIT_SP, 13f * textScale)
+                val boxNameSize = if (isCompactMetric) 11f else 13f
+                views.setTextViewTextSize(R.id.widget_box_name, android.util.TypedValue.COMPLEX_UNIT_SP, boxNameSize * textScale)
                 views.setTextViewTextSize(R.id.widget_update_time, android.util.TypedValue.COMPLEX_UNIT_SP, 9f * textScale)
 
                 if (isLoading) {
                     views.setViewVisibility(R.id.widget_refresh_button, View.GONE)
-                    views.setViewVisibility(R.id.widget_loading_spinner, if (minWidth == 0 || minWidth >= 140) View.VISIBLE else View.GONE)
+                    val showSpinner = minWidth <= 0 || minWidth >= WidgetLayoutPolicy.BUTTONS_MIN_WIDTH_DP
+                    views.setViewVisibility(R.id.widget_loading_spinner, if (showSpinner) View.VISIBLE else View.GONE)
                 } else {
                     views.setViewVisibility(R.id.widget_refresh_button, if (showRefreshButton) View.VISIBLE else View.GONE)
                     views.setViewVisibility(R.id.widget_loading_spinner, View.GONE)
@@ -571,8 +587,11 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                     displaySensors.firstOrNull()
                 }
 
-                views.setTextViewTextSize(R.id.big_sensor_value, android.util.TypedValue.COMPLEX_UNIT_SP, 26f * textScale)
-                views.setTextViewTextSize(R.id.big_sensor_title, android.util.TypedValue.COMPLEX_UNIT_SP, 11f * textScale)
+                val metricValueSize = if (isCompactMetric) 20f else 26f
+                val metricTitleSize = if (isCompactMetric) 9f else 11f
+                val metricIconSize = if (isCompactMetric) 28f else 40f
+                views.setTextViewTextSize(R.id.big_sensor_value, android.util.TypedValue.COMPLEX_UNIT_SP, metricValueSize * textScale)
+                views.setTextViewTextSize(R.id.big_sensor_title, android.util.TypedValue.COMPLEX_UNIT_SP, metricTitleSize * textScale)
 
                 if (targetSensor != null) {
                     val showLabel = config.metricDisplayMode == "LABEL_VALUE_UNIT"
@@ -589,13 +608,16 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                     val displayVal = conversion.value
                     val displayUnit = conversion.unit
                     val valueText = if (targetSensor.sensorId == "virtual_aqi") {
-                        // AQI: format according to aqiDisplayMode; aqiLabel holds the AQI label text
+                        // AQI: format according to aqiDisplayMode; aqiLabel holds the AQI label text.
+                        // Compact mode keeps it on one line so it fits the single-row height.
                         val aqiNumber = targetSensor.value ?: "--"
                         val aqiLabel = targetSensor.aqiLabel ?: ""
                         when (config.aqiDisplayMode) {
                             "NUMBER_ONLY" -> aqiNumber
                             "LABEL_ONLY"  -> aqiLabel.ifEmpty { aqiNumber }
-                            else          -> if (aqiLabel.isNotEmpty()) "$aqiNumber\n$aqiLabel" else aqiNumber
+                            else          -> if (aqiLabel.isNotEmpty()) {
+                                if (isCompactMetric) "$aqiNumber $aqiLabel" else "$aqiNumber\n$aqiLabel"
+                            } else aqiNumber
                         }
                     } else if (showUnit) {
                         "$displayVal $displayUnit"
@@ -617,8 +639,8 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                     views.setInt(R.id.big_sensor_icon, "setColorFilter", visuals.second)
                     
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                        views.setViewLayoutWidth(R.id.big_sensor_icon, 40f * textScale, android.util.TypedValue.COMPLEX_UNIT_DIP)
-                        views.setViewLayoutHeight(R.id.big_sensor_icon, 40f * textScale, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                        views.setViewLayoutWidth(R.id.big_sensor_icon, metricIconSize * textScale, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                        views.setViewLayoutHeight(R.id.big_sensor_icon, metricIconSize * textScale, android.util.TypedValue.COMPLEX_UNIT_DIP)
                     }
                     
                     val valueColor = if (config.useConditionalFormatting) {
@@ -636,8 +658,8 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                     views.setInt(R.id.big_sensor_icon, "setColorFilter", 0xFF94A3B8.toInt())
                     
                     if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                        views.setViewLayoutWidth(R.id.big_sensor_icon, 40f * textScale, android.util.TypedValue.COMPLEX_UNIT_DIP)
-                        views.setViewLayoutHeight(R.id.big_sensor_icon, 40f * textScale, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                        views.setViewLayoutWidth(R.id.big_sensor_icon, metricIconSize * textScale, android.util.TypedValue.COMPLEX_UNIT_DIP)
+                        views.setViewLayoutHeight(R.id.big_sensor_icon, metricIconSize * textScale, android.util.TypedValue.COMPLEX_UNIT_DIP)
                     }
                     
                     views.setTextColor(R.id.big_sensor_value, 0xFF38BDF8.toInt())

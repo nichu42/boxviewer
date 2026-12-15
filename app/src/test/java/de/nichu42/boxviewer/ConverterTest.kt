@@ -209,4 +209,83 @@ class ConverterTest {
         )
         assertEquals(lightBlueColor, color15Comma0)
     }
+
+    @Test
+    fun testSensorDisplayConverterNumericValueAcrossLocales() {
+        // German locale formats decimals with commas ("11,1"), which would fail Double.parseDouble
+        // if used directly for sparklines. numericValue must stay locale-neutral.
+        val tempDe = de.nichu42.boxviewer.util.SensorDisplayConverter.convert(
+            rawValue = "11.1",
+            sourceUnit = "°C",
+            temperatureUnit = "°C",
+            pressureUnit = "hPa",
+            windUnit = "m/s",
+            formatPressure = true,
+            locale = Locale.GERMANY
+        )
+        assertEquals("11,1", tempDe.value)
+        assertEquals(11.1, tempDe.numericValue!!, 0.001)
+        assertEquals(11.1, tempDe.numericValue.toString().toDoubleOrNull()!!, 0.001)
+
+        // Pressure with thousands separator in both US ("1,013.25") and German ("1.013,25")
+        val pressDe = de.nichu42.boxviewer.util.SensorDisplayConverter.convert(
+            rawValue = "101325",
+            sourceUnit = "Pa",
+            temperatureUnit = "°C",
+            pressureUnit = "hPa",
+            windUnit = "m/s",
+            formatPressure = true,
+            locale = Locale.GERMANY
+        )
+        assertEquals(1013.25, pressDe.numericValue!!, 0.01)
+
+        val pressUs = de.nichu42.boxviewer.util.SensorDisplayConverter.convert(
+            rawValue = "101325",
+            sourceUnit = "Pa",
+            temperatureUnit = "°C",
+            pressureUnit = "hPa",
+            windUnit = "m/s",
+            formatPressure = true,
+            locale = Locale.US
+        )
+        assertEquals("1,013.25", pressUs.value)
+        assertEquals(1013.25, pressUs.numericValue!!, 0.01)
+
+        // Wind conversion in German locale
+        val windDe = de.nichu42.boxviewer.util.SensorDisplayConverter.convert(
+            rawValue = "2.5",
+            sourceUnit = "m/s",
+            temperatureUnit = "°C",
+            pressureUnit = "hPa",
+            windUnit = "km/h",
+            formatPressure = true,
+            locale = Locale.GERMANY
+        )
+        assertEquals("9,0", windDe.value)
+        assertEquals(9.0, windDe.numericValue!!, 0.01)
+
+        // Unconverted sensor (humidity) still exposes numericValue
+        val humDe = de.nichu42.boxviewer.util.SensorDisplayConverter.convert(
+            rawValue = "72.4",
+            sourceUnit = "%",
+            temperatureUnit = "°C",
+            pressureUnit = "hPa",
+            windUnit = "m/s",
+            formatPressure = true,
+            locale = Locale.GERMANY
+        )
+        assertEquals("72.4", humDe.value)
+        assertEquals(72.4, humDe.numericValue!!, 0.001)
+    }
+
+    @Test
+    fun testSparklineIndexForTouchX() {
+        assertEquals(0, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(50f, 100f, 1))
+        assertEquals(0, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(50f, 0f, 5))
+        assertEquals(0, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(-10f, 100f, 5))
+        assertEquals(0, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(0f, 100f, 5))
+        assertEquals(2, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(50f, 100f, 5))
+        assertEquals(4, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(100f, 100f, 5))
+        assertEquals(4, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(150f, 100f, 5))
+    }
 }

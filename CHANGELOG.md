@@ -1,252 +1,243 @@
 # Changelog
 
-All notable changes to the BoxViewer project will be documented in this file.
+All notable changes to BoxViewer are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
+
+## [0.70] - 2026-12-15
+
+### Added
+- **Interactive Trend Charts**: Tap or slide your finger across any sensor's historical trend chart on the senseBox Details screen to inspect individual readings with their exact value and timestamp (#58).
+
+### Fixed
+- **Missing Trend Charts on Non-English Devices**: Temperature, pressure, and wind trend charts could show "No numerical data points recorded" on devices using commas as decimal separators (such as German, French, or Spanish). Trend charts now render reliably in all languages and number formats (#58).
+- **Clipped Compact & Single-Row Widgets**: Tightly resized or one-row home screen widgets now automatically switch to a compact layout that keeps values, icons, AQI labels, and headers readable without cutting them off.
+- **Nearby Search Missing Close Stations**: GPS and nearby searches now start close to your location, automatically expand the search area until enough matching stations are found, and sort results nearest-first so stations right next to you are no longer missed.
+- **Inaccurate "Last Updated" Times & Activity Filter**: Search results now use actual sensor measurement timestamps rather than old station metadata, so the "last updated" filter reliably hides inactive stations and cards never display outdated or misleading dates.
 
 ## [0.61] - 2026-12-09
 
 ### Fixed
-- **Location Search Returned Wrong Continent (`near=` Lat/Lon Swap)**: The app sent `near=lon,lat` but api.opensensemap.org expects `near=lat,lon` (verified live: `near=50.14,8.75` finds Hanau, `near=8.75,50.14` finds nothing). GPS/location search therefore returned far-away boxes (e.g. Somalia for a Hanau query) which the local distance filter correctly excluded — shown as “found but filtered out”. The request order is fixed and the canary now queries `near=52.5,13.4`.
-- **Typed Search Failed on De-Googled Devices**: `searchByLocation()` only used the native `Geocoder`, which is empty without Google backends. It now falls back to Photon (4s bounded) → Nominatim so Enter/search works without picking a suggestion.
-- **Autocomplete Stalled on Dead Photon**: `photon.komoot.io` currently hangs (canary SKIP/timeout), blocking suggestions for the 15s OkHttp timeout before Nominatim ran. Photon forward/reverse calls are now bounded to 4s (`withTimeoutOrNull`) so Nominatim answers within ~1s. Photon stays primary per policy; it is reused automatically on recovery.
+- **Location Search Looking in the Wrong Region**: Fixed swapped latitude/longitude coordinates in nearby queries that caused location searches to look in the wrong part of the world and filter out local stations.
+- **Typed Address Search on De-Googled Devices**: Pressing Search after typing a city or address now falls back to OpenStreetMap (Photon → Nominatim) when the device has no built-in geocoder, so you no longer have to pick from the dropdown first.
+- **Faster Address Autocomplete When Photon Is Down**: Address lookups now fall back to Nominatim after 4 seconds instead of stalling for 15 seconds if Photon is unreachable, and automatically switch back once Photon recovers.
 
 ## [0.60] - 2026-12-09
 
 ### Fixed
-- **Search & History After openSenseMap API Change**: The openSenseMap API changed its response format: search results now come in a compact shape (breaking location and name search with an `_id` error), and sensor history uses a different timestamp field and format (silently emptying chart labels). Search, history charts, and statistics parsing were updated to the new format, with more tolerance so a single unexpected entry can no longer break a whole search.
-- **API Shape Canary**: New `scripts/check_api_shapes.py` checks the app's assumptions about all third-party APIs (openSenseMap, Photon, Nominatim) against the live services. It runs daily via `.github/workflows/api-canary.yml`, which files an `api-canary` issue when a reachable API changed shape (and closes it on recovery). Each request is retried before giving up, and unreachable services are skipped rather than reported, so flaky downtime never pages anyone.
+- **Compatibility with Updated openSenseMap API**: Updated station search, historical charts, and statistics to match openSenseMap's updated data format, with better resilience so a single unusual station entry can no longer break an entire search.
+- **Automated Daily Service Checks**: Added an automated daily check that watches openSenseMap, Photon, and Nominatim for unexpected format changes so compatibility issues are caught early.
 
 ## [0.58] - 2026-11-24
 
 ### Changed
-- **Repository-Based Localization**: Switched translation management from POEditor to direct repository contributions via Pull Requests. Updated in-app translation dialogs (Settings and About), documentation (`README.md`, `CONTRIBUTING.md`), and website links to direct contributors to GitHub.
-- **Dependency Updates**: Updated the Compose runtime from BOM 2026.09.00 to 2026.11.01 (Compose 1.13, with graphics and text performance improvements) and Robolectric from 4.17 to 4.18.1. Updated the build toolchain to AGP 9.5.2, Gradle 9.9.2, KSP 2.3.14, and compileSdk 37.2.
+- **Community Translations on GitHub**: Moved translations from POEditor directly into the GitHub repository so anyone can suggest fixes or new languages via Pull Requests. Updated the in-app translation links and documentation accordingly.
+- **Under-the-Hood Updates**: Updated the app's UI framework and build tools for smoother graphics and text rendering.
 
 ## [0.57] - 2026-08-31
 
 ### Changed
-- **System Status Placement**: Moved the in-app System Status link from About to Settings → API Debug Logging. Updated related documentation and credits.
-- **Dependency Updates**: Updated Navigation Compose from 2.9.8 to 2.10.0 and the Roborazzi testing dependencies from 1.72.0 to 1.73.0.
+- **System Status Link Location**: Moved the in-app System Status link from the About screen to **Settings → API Debug Logging**.
+- **Under-the-Hood Updates**: Updated navigation and testing libraries.
 
 ### Fixed
-- **API Debug Log Resilience**: Hardened API log parsing, filtering, statistics, and detail rendering against corrupted entries and unexpected null fields. This should fix a crash that could have occured.
-- **Memory Trimming**: Removed deprecated memory trim constants and ensured severe low-memory callbacks clear registered and repository caches directly.
+- **More Reliable Debug Log Viewer**: Fixed potential crashes when viewing or filtering incomplete or corrupted diagnostic log entries.
+- **Better Low-Memory Handling**: Improved how cached data is cleared when the device is running low on memory.
 
 ## [0.56] - 2026-08-30
 
 ### Added
-- **System Status Link**: Added an external link to the hosted status page at `https://status.boxviewer.app` (operated by Lightkeeper OÜ / Phare, Estonia, via Bunny CDN, EU) on the About screen Data & Attribution card, the main website footer (`boxviewer.app`), and the share-page footer (`share.boxviewer.app`). The link is tap-gated — no request is made until the user taps it — and attributed in the in-app Third-Party Licenses screen, `CREDITS.md`, and `PRIVACY.md` (EN/DE) with a link to `https://phare.io/legal/privacy-policy`. Helps users distinguish openSenseMap outages from app or connectivity issues.
+- **System Status Page**: Added a link to [status.boxviewer.app](https://status.boxviewer.app) in the app, on [boxviewer.app](https://boxviewer.app), and on the share page so you can quickly check whether openSenseMap is experiencing an outage. Nothing is loaded until you tap the link.
 
 ### Fixed
-- **Android 15 Edge-to-Edge**: Activity edge-to-edge setup now runs before activity creation, and Compose screens explicitly use and consume safe-drawing insets. Removed fixed bottom spacing from dashboard and discovery lists so navigation-bar spacing follows the active window insets.
+- **Android 15 Edge-to-Edge Layout**: Improved edge-to-edge display handling so lists and navigation bars space cleanly across devices.
 
 ## [0.55] - 2026-08-27
 
 ### Added
-- **Persisted Address Cache for Saved Boxes**: Reverse-geocoded labels (`City, ST, CC` + `City, State, Country`) are now stored in `saved_boxes` (`addressShort`, `addressFull`, `addressFetchedAt`, `MIGRATION_8_9`). Reopens no longer re-hit Photon/Nominatim per bookmark; 30-day TTL with coordinate-change invalidation. Saves battery/data and is openSenseMap-friendly.
+- **Saved Address Cache**: Saved stations now remember their city and country locally for 30 days (refreshing automatically if a station moves), cutting down on repeat lookups and saving battery and data.
 
 ### Changed
-- **DEX Optimization Enabled (Play Feb 2027)**: Release builds now use R8 full mode (`isMinifyEnabled`, `isShrinkResources`, `isCrunchPngs`) with keep rules for Moshi/Room/Retrofit/ZXing. DEX 50.2 MB → 6.57 MB (86.9% shrink) in `mapping.txt`; satisfies the ≥25% shrinking/optimization/obfuscation thresholds for apps >10 MB DEX. Apps <10 MB after shrinking are exempt per the size floor. No new runtime dependency.
-- **QR Sizes (Memory)**: On-screen canvas fixed `512px` (was density-dependent `720/960px`) → 2 MB; share/save export `1024→768px` → 4.5 MB peak vs 8 MB (PNG ~9 KB, `ErrorCorrectionLevel.H` tolerates 30% logo cover at 22%).
+- **Much Smaller App Size**: Enabled full release optimization, shrinking the app's code size by over 85% while keeping everything working identically.
+- **Lighter QR Code Memory Usage**: Reduced the memory footprint of on-screen and exported QR codes while keeping them sharp and reliable to scan.
 
 ### Fixed
-- **Anon RSS + Swap / Bitmap Pressure (Play Feb 2027)**: Photon/Nominatim geocoding now reuses the single `RetrofitClient.okHttpClient` instead of 4 × `new OkHttpClient()`; `HttpLoggingInterceptor` BODY buffering gated to `DEBUG` only; `BoxViewerApplication.onTrimMemory/onLowMemory` → `MemoryTrimmer` aggressively clears `boxLastUpdatedCache`, `boxAddressCache`, `boxFullAddressCache`, `_boxLocations`, `_sensorHistoryCache` and singletons (`ApiLogger.responseCache`, `lastForcedFetchTimes`) on `TRIM_MEMORY_BACKGROUND/MODERATE/COMPLETE/UI_HIDDEN`. Fixes naked `Dispatchers.IO` launches holding context in `cached` and QR `copy()` duplication.
-- **QR Bitmap Leaks**: `overlayLogo` recycles source bitmap and `scaledLogo`; `ShareQrDialog` recycles logo and final bitmap after `shareQrImage`/`saveQrToGallery`.
-
-### Technical
-- `DB_VERSION 8→9`, `MIGRATION_8_9` (`ALTER TABLE saved_boxes ADD COLUMN addressShort/addressFull/addressFetchedAt`), schema `9.json` exported, `RoomMigrationTest` extended to `3→9` + new `migration8To9_addressColumnsPersistAndUpdate` test.
-- Zero-Tap Sign-In Restoration (`Apr 2027`) declared exempt — app has no sign-in (OpenSenseMap unauthenticated, `PRIVACY.md` “no user accounts”); no `androidx.credentials`/`BlockStore` added to preserve de-Googled compatibility (still `LocationManager` only, no GMS). 16 KB page + `targetSdk 37` already compliant.
+- **Lower Memory Usage**: Shared a single network client across geocoding lookups, limited verbose network logging to debug builds, cleared caches cleanly in the background, and fixed QR image memory leaks.
 
 ## [0.54] - 2026-08-26
 
 ### Fixed
-- **Widget Delivery Race (Android 12+ "Can't load widget")**: The AppWidgetProvider's `onUpdate`, manual-refresh (`ACTION_REFRESH_WIDGET`), and `USER_PRESENT` (wake/unlock) paths previously fired their updates from a `Dispatchers.IO` coroutine without holding the broadcast alive. On Android 12+ the hosting process could be reaped as soon as `onReceive` returned, before `updateAppWidget` ever ran, leaving the launcher showing "Can't load widget" — most visibly after an app update or re-adding a widget on memory-tight devices (e.g. Android 14). All update paths now use `goAsync()` and await delivery.
-- **Silent Widget Failures → Visible Fallback**: Widget updates no longer fail silently. `getWidgetConfig`, `buildRemoteViews`, and `updateAppWidget` are guarded with `runCatching`; on any failure (missing config, Room/DB error, build/apply exception) the provider now pushes an always-inflatable "Tap to reconfigure widget" RemoteViews (with a click-to-configure intent) instead of an opaque error. Failures are also logged so they are diagnosable via logcat.
+- **"Can't Load Widget" on Android 12+**: Fixed a timing issue where Android could stop a widget update before it finished — especially after an app update or on memory-tight devices — leaving a broken widget on the home screen.
+- **Helpful Widget Recovery**: If a widget ever runs into an unexpected problem, it now shows a clear "Tap to reconfigure widget" prompt instead of failing silently.
 
 ## [0.53] - 2026-08-24
 
 ### Added
-- **Official Website `boxviewer.app`**: New static website (homepage, changelog, credits, privacy) generated from the project Markdown files and deployed via a shared Bunny CDN workflow, with a light/dark/auto theme toggle.
-- **Bug Reports & Feature Requests Section**: Added to the website with download badges for the official release and Google Play open-testing tracks.
+- **Official Website (`boxviewer.app`)**: Launched [boxviewer.app](https://boxviewer.app) with a homepage, changelog, credits, privacy policy, and a light/dark/auto theme toggle.
+- **Bug Reports & Downloads**: Added a dedicated bug-reporting section and download badges for stable releases and Google Play open testing on the website.
 
 ### Changed
-- **Branding Migration to boxviewer.app**: Replaced GitHub repository links with the new website in the About screen and share page CTA; added `security.txt` for `boxviewer.app`.
-- **Deployment Consolidation**: The separate share-page and website deploy workflows were replaced by a single shared reusable Bunny Storage/CDN deploy workflow (with DNS hardening and cache purge fixes).
-- **Translation Sync**: Latest POEditor translations pulled for all supported languages (`de`, `cs`, `es`, `fr`, `hu`, `it`, `nl`, `pl`).
+- **Updated Links to `boxviewer.app`**: Pointed links in the About screen and share page to the new website.
+- **Updated Translations**: Pulled the latest community translations for all supported languages.
 
 ### Removed
-- **Legacy Codeberg Deep Link Removed**: Dropped the dead `nichu42.codeberg.page` HTTPS App Link from the manifest and deep-link handler. Only `https://share.boxviewer.app` and `boxviewer://box/{id}` links are registered now; stale Play Store deep-link entries disappear once this build is published.
-
-### Dependencies
-- Gradle wrapper 9.7.1, Android Gradle Plugin 9.3.2, OkHttp/logging-interceptor 5.5.0, plus Compose BOM, AppCompat, KSP, coroutines, and test-library updates.
+- **Old Codeberg Share Links**: Removed support for the retired `nichu42.codeberg.page` links; BoxViewer now uses `share.boxviewer.app` and `boxviewer://` links.
 
 ## [0.52] - 2026-07-23
 
 ### Added
-- **Manual JSON Backup & Restore**: Added local JSON file export and import under Settings for saved senseBoxes, app preferences, and widget configurations. Ideal for de-Googled ROMs (GrapheneOS, CalyxOS, LineageOS) and offline data transfers.
-- **Widget Restore Support**: Implemented `AppWidgetManager.ACTION_APPWIDGET_RESTORED` handling in `SenseBoxWidgetProvider` (`onRestored`) to seamlessly remap widget IDs and database configurations when restoring Google or system backups on a new phone.
-- **Widget Template Pre-filling**: Added fallback template pre-filling in `WidgetConfigScreen` so that manually re-added widgets on a restored device automatically load settings from backed-up widget configurations.
+- **Backup & Restore (JSON)**: Export and import your saved stations, app preferences, and widget setups as a local file under Settings — great for switching phones or using de-Googled ROMs without cloud backup.
+- **Automatic Widget Restore**: Restoring a phone backup now automatically reconnects your home screen widgets to their saved configurations.
+- **Smart Widget Pre-Fill**: Manually re-adding a widget on a restored device automatically offers to pre-fill settings from your backup.
 
 ## [0.51] - 2026-07-22
 
-### Fixed
-- **Widget Inflation Fix**: Fixed RemoteViews inflation failure ("Can't load widget") on Android 12–15 devices by removing non-remotable progress spinner calls.
-- **Temperature Adaptive Coloring**: Fixed temperature value color resolver to support locale-formatted numbers with decimal commas (e.g., German `"15,2"`), preventing improper fallback to orange.
-- **API Logger Header Sync**: API log header now updates dynamically to reflect the current app version when the app is updated.
-
 ### Added
-- **Expanded System Diagnostics**: System Diagnostics copy action now includes active home screen widget counts, system locale, app preferences, database state, and saved crash stack traces.
-- **7 New Locales Added**: Integrated complete translations from POEditor for Czech (`cs`), Spanish (`es`), French (`fr`), Hungarian (`hu`), Italian (`it`), Dutch (`nl`), and Polish (`pl`), expanding in-app language picker and system locale support to 8 languages total.
+- **7 New Languages**: Added full translations for Czech, Spanish, French, Hungarian, Italian, Dutch, and Polish, bringing BoxViewer to 9 languages total.
+- **Richer Diagnostics Copy**: Copying system diagnostics now includes widget counts, language settings, preferences, and saved crash details to make bug reports more helpful.
+
+### Fixed
+- **Widget Loading on Android 12–15**: Fixed a widget layout bug that could cause "Can't load widget" errors.
+- **Temperature Color Highlighting**: Fixed temperature colors on devices that use commas for decimals (such as German `"15,2"`), which previously fell back to orange.
+- **Accurate Version in Debug Logs**: Diagnostic log headers now automatically reflect the current app version after an update.
 
 ## [0.50] - 2026-07-21
 
 ### Added
-- **Multi-Language Support**: Added full Android localization infrastructure with POEditor-managed translations. English is the source/fallback language; German is the first target language.
-- **Per-App Language Picker**: New in-app language setting defaults to the system locale and supports English and German. Integrated with Android 13+ system app-language settings via `locale_config.xml`.
-- **Automated Translation Sync**: Added `.github/workflows/sync-translations.yml` to pull completed POEditor translations into the repository.
-- **App-Wide Text Scale**: New setting to adjust app interface text size from 60% to 200%, helpful for tablets and Android Automotive OS. Scales only text (`sp`), not layout (`dp`).
-- **Numeric Localization**: Temperature, pressure, wind, coordinate, and percentage values now format with the user's locale-aware decimal/thousands separators.
+- **Multi-Language Support**: Added full localization support with English and German as the first languages, plus an in-app language picker integrated with Android 13+ per-app language settings.
+- **App-Wide Text Size Slider**: Adjust text size across the whole app from 60% to 200% independently of your phone's system font size — helpful on tablets and car displays.
+- **Localized Numbers**: Temperatures, air pressure, wind speeds, coordinates, and percentages now format using your local decimal and thousands separators.
 
 ### Changed
-- **German Tone of Voice**: Standardized the German translation to use the informal "du" address throughout.
-- **Theme Base**: Switched the app theme parent to `Theme.AppCompat.DayNight.NoActionBar` to support AppCompat per-app locales.
+- **Friendly German Tone**: Standardized the German translation to use the informal "du" throughout the app.
 
 ## [0.45] - 2026-07-12
 
 ### Changed
-- **Project Home Moved to GitHub**: The canonical repository is now `https://github.com/nichu42/boxviewer`. Issue tracking, source browsing, and release downloads have moved from Codeberg to GitHub. This was necessary because the project was not wanted on Codeberg by their community.
-- **Web Hosting Moved to bunny.net**: The sharing/deep-link landing page is now hosted on bunny.net (European provider) at `https://share.boxviewer.app` using the high-volume global CDN tier. The previous Codeberg Pages workflow has been replaced by an automated bunny.net Storage Zone sync.
-- **Sharing URLs Updated**: senseBox share links now point to `https://share.boxviewer.app/?id=<boxId>`. This is a breaking change. Previous links do no longer work!
-- **CI/CD Migration**: Replaced Woodpecker/Forgejo workflows with GitHub Actions — `.github/workflows/release.yml` for signed APK releases and `.github/workflows/deploy-bunny.yml` for web asset deployment.
-
-### Updated
-- `PRIVACY.md` (English and German) now discloses bunny.net hosting and global CDN processing.
-- `README.md`, `web/index.html`, `web/app.js`, and `web/.well-known/security.txt` now reference GitHub and `share.boxviewer.app`.
+- **Project Moved to GitHub**: BoxViewer's source code, issue tracker, and releases moved from Codeberg to [github.com/nichu42/boxviewer](https://github.com/nichu42/boxviewer).
+- **New Share Page (`share.boxviewer.app`)**: Station sharing links moved to `https://share.boxviewer.app/?id=<boxId>`, hosted on bunny.net (EU). **Breaking change:** older share links no longer work.
+- **Updated Documentation & Privacy Policy**: Updated the Privacy Policy (English and German) and project docs to reflect GitHub and bunny.net hosting.
 
 ## [0.43] - 2026-07-05
 
 ### Fixed
-- **Widget Vertical Fill / Blank Space**: Fixed a layout issue where the list-style widget left wasted blank space at the top and bottom of the values container, omitting content that would have fit in the widget. Sensor rows are now weight-distributed (`layout_weight="1"`) so they expand to evenly fill the widget's full height, regardless of how many rows are visible (3–6). The container gravity also switched from `center_vertical` to `top` to anchor rows at the top when fewer rows are present.
-- **Widget Row-Count Sizing Thresholds**: Switched the row-count computation from the conservative `OPTION_APPWIDGET_MIN_HEIGHT` to the larger of the widget's MIN/MAX height bounds, and added the previously missing 5-row tier. Thresholds are now slightly more generous (140/170/200 dp) so taller widgets show as many rows as actually fit, instead of under-utilizing available space.
+- **Better Widget Space Usage**: List widgets now distribute sensor rows evenly to fill the full widget height instead of leaving empty gaps at the top and bottom, and taller widgets can display up to 5–6 rows when space allows.
 
 ## [0.42] - 2026-06-29
 
 ### Added
-- **Coherent Local Synchronization**: Added instant database-to-widget updates whenever measurements are updated in the app (e.g., during startup synchronization, dashboard refreshes, detail screen sync, or toggling favorites) or when unit and formatting preferences are changed (temperature, pressure, wind units, conditional formatting, and AQI systems). This ensures home screen widgets, the dashboard, and details pages are instantly kept in sync without triggering redundant network calls.
-- **Forced Update Rate-Limiting**: Implemented a 15-second rate-limit throttle on manual forced updates per senseBox to prevent hammering the openSenseMap API. Displays a debounced Toast warning if spammed, and gracefully degrades to resolving from the local SQLite cache.
-- **Legacy Launcher Icon Fallbacks**: Added legacy square (`ic_launcher.png`) and round (`ic_launcher_round.png`) launcher icons across all density buckets (`mdpi` to `xxxhdpi`) generated from the updated logo. This ensures clean, high-quality, and consistent app icon presentation on older Android versions and system-level components (such as Toast notification headers on Android 12+).
+- **Instant Sync Between App and Widgets**: Refreshing data in the app or changing units, colors, or AQI settings now updates your home screen widgets immediately without extra network requests.
+- **Gentle Refresh Cooldown**: Added a 15-second cooldown on repeated manual refreshes per station to stay friendly to openSenseMap's servers.
+- **Crisp Icons on All Android Versions**: Added square and round fallback launcher icons so the app icon looks sharp on older Android versions and in system notifications.
 
 ### Changed
-- **Launcher Icon Border & Margin Refinement**: Cleaned up the app icon artwork to remove the outer blue frame and built a 60% artwork scale safety margin directly into the source logo WebP file. This ensures the branding crops cleanly inside circular, squircle, and rounded-rectangle launcher shapes, and remains fully unclipped inside system-rendered Toast headers.
-- **Launcher & Splash Icon Scaling**: Adjusted the adaptive launcher foreground insets to `8dp` and the startup splash screen icon insets to `32dp` to optimize visibility and render both icons at highly readable, prominent sizes on all devices.
+- **Refined App & Splash Icons**: Polished the app icon artwork and spacing so it frames cleanly inside circular, rounded, and squircle launcher icons as well as the startup splash screen.
 
 ### Fixed
-- **Widget Layout Jump**: Fixed a layout jump during widget updates when the header is disabled. The header container and the loading spinner are now hidden entirely if all header elements (box name, update time, and buttons) are disabled by the user or hidden due to widget size constraints.
-- **Widget Physical Refresh Force Flag**: Fixed a bug where the `force` parameter was not forwarded to the database repository in `SenseBoxWidgetProvider`, which previously caused manual widget refreshes to be ignored if the database cache was fresh.
+- **No More Widget Layout Jumps**: Widgets with all header items turned off now hide the header cleanly without jumping during updates.
+- **Manual Widget Refresh**: Fixed a bug where tapping the widget's refresh button could be ignored if cached data was still fresh.
 
 ## [0.41] - 2026-06-28
 
 ### Added
-- **Small and Large Home Screen Widgets**: Added two new widget sizes, `senseBox Info (Small 2x1)` and `senseBox Info (Large 4x3)`, in addition to the standard `Medium 3x2` widget.
-- **Responsive & Size-Adaptive Widgets**:
-  - Widgets dynamically adapt their layout to the size constraints. When a widget's height is too short (< 74dp), it automatically forces the Metric Highlight (GRID) view.
-  - Header elements (box name, update time, and action buttons) show or hide dynamically based on the widget's current width constraints to prevent clipping.
-  - A visual loading spinner replaces the refresh button while network requests are active.
-  - Improved layout background transparency handling.
-- **Resilient Alarm Scheduling & Boot Autostart**:
-  - Reschedules all widget update alarms automatically upon system reboot (`BOOT_COMPLETED`) or app update (`MY_PACKAGE_REPLACED`).
-  - Added `RECEIVE_BOOT_COMPLETED` permission declaration in `AndroidManifest.xml`.
-- **QR & Barcode Scanning Integration**:
-  - Added QR code scanner integration to the Discovery screen search bar. Users can now scan senseBox IDs or URLs containing box IDs using any external ZXing-compatible barcode scanner app.
-- **API Error Toasts**: Displays an error toast when openSenseMap API calls fail, showing the HTTP status code (if applicable) or the network error message.
-- **Geocoding & Data Service Attributions**: Added explicit attribution entries for openSenseMap, Photon, and Nominatim (with OpenStreetMap contributors licensing details) in both `AboutScreen` (under 'Data & Geocoding Services') and `README.md` ('Data, Geocoding & Attribution').
+- **Small & Large Widget Sizes**: Added **Small (2×1)** and **Large (4×3)** home screen widgets alongside the standard **Medium (3×2)** size.
+- **Size-Adaptive Widgets**: Widgets automatically switch to a single-metric view when resized very short, hide header elements when narrow to avoid clipping, show a subtle spinner while refreshing, and handle background transparency more cleanly.
+- **Automatic Widget Resume After Reboot**: Widgets now automatically reschedule their updates after your phone restarts or the app updates.
+- **QR & Barcode Scanning in Discovery**: Scan a senseBox QR code or ID straight from the Discovery search bar using any compatible barcode scanner app.
+- **Clearer Network Error Messages**: Shows a brief toast message when openSenseMap can't be reached.
+- **Data & Geocoding Credits**: Added clear attribution for openSenseMap, Photon, Nominatim, and OpenStreetMap contributors in the About screen and README.
 
 ### Changed
-- **Geocoding Fallback Prioritization**: Prioritized Photon (komoot GmbH, Germany) as the primary geocoding fallback, and Nominatim (OSM Foundation) as the secondary fallback.
-- **User-Agent Headers**: Set appropriate dynamic headers identifying `BoxViewer/versionname` on all geocoding (via `SenseBoxViewModel`) and openSenseMap (via Retrofit's `OkHttpClient`) network queries, resolving the version name dynamically from `BuildConfig.VERSION_NAME`.
-- **Third-Party Licenses UI**: Restructured the third-party licenses list in `AboutScreen` to be grouped into logical categories (Core UI, Networking, Concurrency, Utilities, Testing) and sorted alphabetically within each category for better organization.
-- **Privacy Disclosures**: Updated `PRIVACY.md` to disclose IP address transmission to external services (openSenseMap, Photon, Nominatim) under the GDPR and linked the privacy policies of Photon, Nominatim, and openSenseMap.
-
-### Fixed
-- **Cleaned Up Compose State Delegations**: Replaced generic `mutableStateOf` references with type-specific `mutableIntStateOf` and `mutableFloatStateOf` delegates on the Discovery screen to prevent boxing.
-- **Refactored NowCast & InstantCast Signature**: Simplified parameter signatures by removing unused `boxId` parameters.
+- **Faster Address Fallback**: Prioritized Photon as the primary OpenStreetMap address fallback, with Nominatim as backup.
+- **Organized Third-Party Licenses**: Grouped open-source licenses in the About screen into clear categories sorted alphabetically.
+- **Updated Privacy Policy**: Added clear GDPR disclosures and links to the privacy policies of openSenseMap, Photon, and Nominatim.
 
 ## [0.40] - 2026-06-27
 
 ### Added
-- **Air Quality Index (AQI) Engine**: Six international standards (US EPA, UK DAQI, EU EAQI, Canada AQHI, India, China). A virtual AQI sensor is synthesized for every box with PM2.5/PM10 readings, and a 12-hour NowCast weighted average is computed from openSenseMap sensor stats.
-- **Dedicated AQI Info Screen**: New `AqiInfoScreen` explains each supported AQI standard, breakpoints, and health guidance.
-- **Unit Conversion System**: Per-sensor unit switching for temperature (°C/°F/K), pressure (hPa/mbar/Pa/inHg/mmHg), and wind (m/s/km/h/mph/kn). Unit unification normalizes common openSenseMap unit strings before conversion. Includes a JUnit/Robolectric test suite (`ConverterTest.kt`).
-- **Settings Screen Rewrite**: New app-level `SettingsScreen` reachable from the dashboard, grouping general app settings, diagnostics/bug reporting, and local-only API debug logging. Diagnostics and API logs can be copied to the clipboard or shared via the native share sheet.
-- **Widget Conditional Formatting & AQI Display**: Widget config now supports `useConditionalFormatting` and `aqiDisplayMode`, with matching database migrations (`MIGRATION_6_7`, `MIGRATION_7_8`, schema version 8).
+- **Air Quality Index (AQI) Engine**: Built-in AQI support for six international standards (US EPA, UK DAQI, EU EAQI, Canada AQHI, India, China), automatically adding a virtual AQI sensor and 12-hour NowCast average for stations with PM2.5 or PM10 readings.
+- **AQI Info Screen**: Added an in-app guide explaining each AQI standard, scale, and health category.
+- **Local Unit Conversion**: Switch units for temperature (°C/°F/K), pressure (hPa/mbar/Pa/inHg/mmHg), and wind (m/s, km/h, mph, knots) right on your device.
+- **Redesigned Settings Screen**: Grouped general settings, units, AQI, diagnostics, and opt-in local API debug logging into a clean new Settings screen reachable from the dashboard.
+- **Widget Colors & AQI Display Modes**: Widgets now support value-based color coding and customizable AQI display styles.
 
 ### Changed
-- **Discovery "Last Updated" Filter**: Reworked to use minute-level steps (15, 30, 60, 180, 360, 720, 1440, All Time) instead of hours, matching the slider UI.
-- **Third-Party Licenses**: Updated `AboutScreen` attribution list for the new dependency set.
-- **Canonical Sensor Ordering**: Newly added senseBoxes now default to a consistent sensor order (Temperature → Humidity → PM10 → PM2.5 → AQI → Pressure → Wind → other) on both the dashboard and in widget configuration, rather than the raw API order.
+- **Finer "Last Updated" Filter**: Switched the Discovery freshness slider to minute-level steps (15 min up to 24 hours, plus All Time).
+- **Consistent Sensor Order**: Newly added stations now order sensors consistently (Temperature → Humidity → PM10 → PM2.5 → AQI → Pressure → Wind → others) across the dashboard and widgets.
 
 ### Fixed
-- **Clipboard API**: Replaced the non-existent `LocalClipboard` / `toClipEntry()` calls in the new Settings screen with the standard `LocalClipboardManager` + `AnnotatedString` API.
-- **AQI Missing from Default Selection**: The synthesized virtual AQI sensor is now included in the default pre-selected metrics when adding a senseBox to the dashboard or configuring a new widget, provided PM2.5/PM10 data is available.
-- **Discovery List Geocoding on De-Googled Devices**: `resolveLocationsFor` now falls back to Nominatim when the native Android `Geocoder` returns no results.
-- **Widget Wake-to-Refresh**: Force-triggered updates (`ACTION_SCREEN_ON` / `ACTION_USER_PRESENT`) now bypass the `isInteractive` short-circuit so they don't silently skip on devices where the interactive state lags behind the broadcast.
-- **Foreground Polling Lifecycle**: Box detail and dashboard auto-refresh loops are now gated by `repeatOnLifecycle(STARTED)` so they stop when the UI is not in the foreground.
-- **Sensor Value Color Thresholds**: `SensorTheme.getValueColor` now applies thresholds to converted canonical units, so values in Kelvin, °F, Pa, inHg, etc. are colored correctly.
-- **"All Time" Discovery Filter**: The discovery slider can now select the "All Time" option.
+- **Default AQI Selection**: Newly added stations and widgets now include the virtual AQI sensor by default when particulate data is available.
+- **De-Googled Discovery Labels**: Station location labels in Discovery now fall back to OpenStreetMap when the device has no built-in geocoder.
+- **Reliable Wake-to-Refresh**: Widgets now refresh more reliably when waking or unlocking the screen.
+- **Battery-Friendly Foreground Refresh**: Dashboard and detail auto-refreshes now pause properly when the app leaves the foreground.
+- **Accurate Color Thresholds Across Units**: Color coding now works consistently even when stations report in Kelvin, °F, Pa, or inHg.
+- **"All Time" Filter Option**: Fixed the Discovery slider so "All Time" can be selected cleanly.
 
 ## [0.30] - 2026-06-24
+
 ### Added
-- **SenseBox Sharing via QR & Deep Links**: Long-press a senseBox on the dashboard or detail screen to open the new Share sheet — generate a QR code (ZXing), share it as a PNG via the native Android share sheet (backed by a new `FileProvider`), or save it directly to the gallery on Android 10+. Recipients scan the QR or open the HTTPS link and land on a new `AddBoxConfirmScreen` previewing the box with explicit **Add to Dashboard** / **View Details** options.
-- **Deep Link Entry Points**: Registered `boxviewer://box/{id}` (custom scheme) and an auto-verified HTTPS App Link `https://nichu42.codeberg.page/BoxViewer` so shared links open BoxViewer directly from any chat app or browser, with a graceful web fallback page (`web/index.html` + Open Graph metadata) hosted on Codeberg Pages (`web/.well-known/assetlinks.json` for App Links verification).
-- **First-Time User Onboarding**: Comprehensive empty-state on the dashboard for users with no saved senseBoxes — friendly icon, "No senseBoxes added yet" heading, explanatory copy, and an "Add a senseBox" primary CTA, followed by a "What is openSenseMap?" infocard explaining the platform and the role of BoxViewer. On the detail screen, an "Add to Dashboard" call-to-action card appears for unfavorited stations, plus a "Home Screen Widgets" infobox explaining how to add a widget on the home screen. Reorder mode also gained an instructional infocard for drag/remove/save actions.
-- **Splash Screen**: Adopted `androidx.core.splashscreen` with a themed `Theme.App.Starting`, dedicated `ic_splash_icon` drawable, and a `splash_background` color that respects dark mode (`values-night/colors.xml`). MainActivity set to `singleTop` launch mode to keep deep-link navigation stable.
-- **Widget Localization & RTL Support**: Externalized all hard-coded widget placeholder strings (`Temperatur`, `Feuchte`, `Updated just now`, sensor category labels, `--` no-value markers, content descriptions) into `strings.xml`. Widget layout now uses `marginStart/End` instead of `marginLeft/Right` for proper right-to-left rendering on supported locales.
+- **Share Stations via QR Code & Links**: Long-press any station to generate a QR code, share it as an image, save it to your gallery, or send a link that opens directly in BoxViewer with a preview before adding.
+- **Friendly Onboarding**: Added helpful empty-state guides explaining openSenseMap, how to add your first station, how to reorder sensors, and how to set up home screen widgets.
+- **Themed Splash Screen**: Added a clean startup splash screen that adapts to light and dark mode.
+- **Widget Right-to-Left Support**: Improved widget layout alignment for right-to-left languages.
 
 ### Changed
-- **Application Identity**: Renamed the entire application package from `com.example` to `de.nichu42.boxviewer` (namespace, `applicationId`, manifest, widget broadcast action prefix, all source files). Aligns the on-disk package with the published app identifier.
-- **Signing Key**: Future Codeberg releases are signed with the same release key used for the Google Play closed-testing track. **Existing Codeberg users (0.10) will need to uninstall before installing 0.30** due to the certificate change.
-- **Dependency Refresh**: compileSdk & targetSdk bumped to 37. Kotlin 2.4.0, Compose BOM 2026.06, Room 2.8.4, Navigation 2.9.8, Lifecycle 2.11.0, Activity-Compose 1.13.0, core-ktx 1.19.0.
-- **Widget Timestamp Legibility**: Bumped the widget "last updated" text from 9sp to 11sp for improved readability at a glance.
+- **Unified App Signing**: Aligned release signing with Google Play. **Note:** Users upgrading from `0.10` needed to uninstall first before installing `0.30`.
+- **More Readable Widget Timestamps**: Increased the "last updated" text size in widgets for better legibility at a glance.
 
 ### Removed
-- **Unused Dependencies**: Dropped Firebase BOM, Google Play Services Location (`play-services-location`), Accompanist Permissions, and the AndroidX Camera libraries — none were linked at runtime, and their removal completes the de-Googled dependency profile mandated by the project charter (no GMS dependencies, no telemetry).
-- **Stale Debug Signing Config**: Removed the now-unneeded `debugConfig` signing block from `build.gradle.kts`; debug builds now use Android's default debug keystore as intended.
-
-### Fixed
-- **Keystore Gitignore Hygiene**: Replaced the narrow `release-upload-key.jks` ignore pattern with `*.jks` / `*.b64` wildcards to prevent any signing key or base64 export from being committed, regardless of filename.
-
----
+- **Zero Google Play Services**: Removed all unused Firebase and Google Play Services libraries to keep BoxViewer 100% de-Googled and tracker-free.
 
 ## [0.20] - 2026-05-29
+
 ### Added
-- **Widget Customization Options**: Users can now configure the widget layout to show Full Details, Value & Unit (hiding category labels), or Value Only (hiding both labels and units).
-- **Proportional Scaling**: Both text and sensor icons in the widget now scale up to 200% on Android 12+ (API 31+).
-- **Widget Header Toggles**: Switch toggles added to show or hide the manual refresh button, settings configuration gear, senseBox name, and last updated timestamp in the widget header.
-- **Home-Screen Reconfigurability**: Enabled Android 12+ widget long-press settings, allowing users to reconfigure placed widgets directly from the home screen.
-- **Clean Widget Setup UX**: Removed numbered section headers and introduced horizontal dividers between option sections. Reordered all settings into a logical, natural user flow (Data Choice -> Styling -> UI elements -> Sync Frequency).
-- **Graceful Downgrade Protection**: Manually inspects the SQLite database file on launch. If an app downgrade is detected (via sideloading), users are prompted to either clear the database (Start Over) or visit Codeberg to install the matching update.
-- **Migration & Upgrade Notices**: Bumps database schema to version 6 and adds `MIGRATION_3_4`, `MIGRATION_4_5`, and `MIGRATION_5_6` paths. Implemented a feature-agnostic notification popup if a destructive schema reset ever occurs.
+- **Flexible Widget Styles**: Choose between Full Details, Value & Unit, or Value Only for home screen widgets.
+- **Scalable Widget Text & Icons**: Scale widget text and icons up to 200% on Android 12+.
+- **Customizable Widget Header**: Toggle the station name, last updated time, refresh button, and settings gear individually.
+- **Edit Widgets from the Home Screen**: Long-press any placed widget on Android 12+ to reconfigure it directly.
+- **Cleaner Widget Setup**: Reorganized widget settings into a clear, natural order with clean section dividers.
+- **Safe Downgrade Handling**: If an older app version is ever installed over a newer one, BoxViewer asks whether to start fresh or update instead of silently wiping your saved stations.
 
 ### Fixed
-- **Drag-and-Drop Reordering**: Wrapped metric rows in Compose key blocks to preserve drag gesture states, allowing users to reorder metrics freely without cancellation.
-- **Settings Card Alignments**: Constrained visualization format and metric display style choice cards to a uniform height of 80.dp to ensure clean layout alignment regardless of text wrapping.
-
----
+- **Smoother Metric Reordering**: Fixed drag-and-drop reordering so rows no longer cancel mid-drag.
+- **Consistent Settings Card Heights**: Aligned multi-column option cards in settings to uniform heights.
 
 ## [0.10] - 2026-05-26
+
 ### Added
-- **De-Googled Location Integration**: Removed Google Play Services (GMS) dependencies. Replaced `FusedLocationProviderClient` with native Android `LocationManager` (GPS, Network, Passive) for GrapheneOS/LineageOS compatibility.
-- **Local Diagnostics & Diagnostics Card**: Integrated local uncaught exceptions crash capture and added a diagnostics card on the About screen with options to view and share logs.
-- **OpenStreetMap Nominatim Fallback**: Dual-geocoding supporting Android native geocoder with OSM Nominatim fallback for location coordinates.
-- **Smart SQLite Caching**: Implemented a 60-second database query cache cooldown in the repository to prevent redundant openSenseMap API hits.
-- **Licenses Screen**: Added a custom open-source libraries license attribution screen.
+- **De-Googled Location Support**: Replaced Google Play Services location with native Android GPS/network location for GrapheneOS, CalyxOS, and LineageOS compatibility.
+- **Local Crash & Diagnostic Logs**: Added an on-device diagnostics card in About so you can view and share troubleshooting details manually.
+- **OpenStreetMap Fallback**: Added OpenStreetMap Nominatim as a fallback for location lookups when no built-in geocoder is available.
+- **Smart 60-Second Cache**: Cached sensor readings locally for 60 seconds to save battery and avoid redundant openSenseMap requests.
+- **Open-Source Licenses Screen**: Added a dedicated in-app screen listing all open-source libraries and licenses.
 
 ### Fixed
-- **Widget Update Scheduling**: Standardized repeating widget alarms and forced immediate updates when screen turns on or user is present.
-
----
+- **Reliable Widget Updates**: Standardized periodic widget updates and added instant refresh when turning on or unlocking the screen.
 
 ## [0.10-prerelease] - 2026-05-24
-- Initial release of BoxViewer Prerelease.
-- Supports senseBox bookmarking, sensor values list representation, discovery map search, and list home screen widgets.
+
+### Added
+- First prerelease of BoxViewer with station bookmarking, live sensor lists, station discovery, and home screen widgets.
+
+[Unreleased]: https://github.com/nichu42/boxviewer/compare/v0.70...HEAD
+[0.70]: https://github.com/nichu42/boxviewer/compare/v0.61...v0.70
+[0.61]: https://github.com/nichu42/boxviewer/compare/v0.60...v0.61
+[0.60]: https://github.com/nichu42/boxviewer/compare/v0.58...v0.60
+[0.58]: https://github.com/nichu42/boxviewer/compare/v0.57...v0.58
+[0.57]: https://github.com/nichu42/boxviewer/compare/v0.56...v0.57
+[0.56]: https://github.com/nichu42/boxviewer/compare/v0.55...v0.56
+[0.55]: https://github.com/nichu42/boxviewer/compare/v0.54...v0.55
+[0.54]: https://github.com/nichu42/boxviewer/compare/v0.53...v0.54
+[0.53]: https://github.com/nichu42/boxviewer/compare/v0.52...v0.53
+[0.52]: https://github.com/nichu42/boxviewer/compare/v0.51...v0.52
+[0.51]: https://github.com/nichu42/boxviewer/compare/v0.50...v0.51
+[0.50]: https://github.com/nichu42/boxviewer/compare/v0.45...v0.50
+[0.45]: https://github.com/nichu42/boxviewer/compare/0.43...v0.45
+[0.43]: https://github.com/nichu42/boxviewer/compare/v0.42...0.43
+[0.42]: https://github.com/nichu42/boxviewer/compare/v0.41...v0.42
+[0.41]: https://github.com/nichu42/boxviewer/compare/v0.40...v0.41
+[0.40]: https://github.com/nichu42/boxviewer/compare/v0.30...v0.40
+[0.30]: https://github.com/nichu42/boxviewer/compare/v0.10...v0.30
+[0.10]: https://github.com/nichu42/boxviewer/releases/tag/v0.10

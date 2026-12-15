@@ -11,7 +11,8 @@ object SensorDisplayConverter {
         val value: String?,
         val unit: String?,
         val tempUnit: String?,
-        val pressUnit: String?
+        val pressUnit: String?,
+        val numericValue: Double? = null
     )
 
     /**
@@ -81,11 +82,14 @@ object SensorDisplayConverter {
             else -> rawValue
         }
 
+        val numericValue = windDouble ?: pressDouble ?: tempDouble ?: rawValue?.toDoubleOrNull()
+
         return ConversionResult(
             value = displayValue,
             unit = displayUnit,
             tempUnit = tempUnit,
-            pressUnit = pressUnit
+            pressUnit = pressUnit,
+            numericValue = numericValue
         )
     }
 }

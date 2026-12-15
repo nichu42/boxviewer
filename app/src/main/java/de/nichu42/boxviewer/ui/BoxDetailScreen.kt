@@ -4,6 +4,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -26,6 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +50,7 @@ import de.nichu42.boxviewer.ui.theme.SensorTheme
 import android.content.Context
 import java.text.SimpleDateFormat
 import java.util.*
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -800,7 +804,7 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
                                         windUnit = windUnit,
                                         formatPressure = formatPressure
                                     )
-                                    m.copy(value = historyConversion.value)
+                                    m.copy(value = historyConversion.numericValue?.toString() ?: historyConversion.value)
                                 }
                             }
                         }
@@ -893,8 +897,20 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
     }
 }
 
+private data class SparklinePoint(
+    val value: Double,
+    val createdAt: String?
+)
+
+internal fun sparklineIndexForTouchX(touchX: Float, width: Float, count: Int): Int {
+    if (count <= 1 || width <= 0f) return 0
+    val fraction = (touchX / width).coerceIn(0f, 1f)
+    return (fraction * (count - 1)).roundToInt().coerceIn(0, count - 1)
+}
+
 /**
- * Beautiful, fully formatted visual chart with scales and grid dashed markings as required.
+ * Beautiful, fully formatted visual chart with scales, grid dashed markings,
+ * and interactive touch/scrub inspection.
  */
 @Composable
 fun SparklineWithScales(
@@ -903,11 +919,15 @@ fun SparklineWithScales(
 ) {
     if (measurements.isEmpty()) return
 
-    val cleanData = remember(measurements) {
-        measurements.mapNotNull { it.value?.toDoubleOrNull() }
+    val context = LocalContext.current
+    val pointsData = remember(measurements) {
+        measurements.mapNotNull { m ->
+            val numeric = m.value?.toDoubleOrNull() ?: return@mapNotNull null
+            SparklinePoint(value = numeric, createdAt = m.createdAt)
+        }
     }
 
-    if (cleanData.isEmpty()) {
+    if (pointsData.isEmpty()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -923,8 +943,10 @@ fun SparklineWithScales(
         return
     }
 
-    val maxVal = cleanData.maxOrNull() ?: 1.0
-    val minVal = cleanData.minOrNull() ?: 0.0
+    var selectedIndex by remember(pointsData) { mutableStateOf<Int?>(null) }
+
+    val maxVal = pointsData.maxOf { it.value }
+    val minVal = pointsData.minOf { it.value }
     val delta = if (maxVal == minVal) 1.0 else maxVal - minVal
 
     // Construct Axis Scales
@@ -933,23 +955,57 @@ fun SparklineWithScales(
     val maxLabel = String.format(locale, "%.1f", maxVal) + unitStr
     val minLabel = String.format(locale, "%.1f", minVal) + unitStr
 
-    val startTime = remember(measurements) {
-        formatShortTime(measurements.firstOrNull()?.createdAt)
+    val startTime = remember(pointsData) {
+        formatShortTime(pointsData.firstOrNull()?.createdAt)
     }
-    val endTime = remember(measurements) {
-        formatShortTime(measurements.lastOrNull()?.createdAt)
+    val endTime = remember(pointsData) {
+        formatShortTime(pointsData.lastOrNull()?.createdAt)
     }
 
     val strokeColor = MaterialTheme.colorScheme.primary
     val areaColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val textColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val selectedPoint = selectedIndex?.let { pointsData.getOrNull(it) }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
     ) {
+        if (selectedPoint != null) {
+            val selectedValueText = String.format(locale, "%.1f", selectedPoint.value) + unitStr
+            val selectedTimeText = remember(selectedPoint.createdAt) {
+                formatIsoTimestamp(context, selectedPoint.createdAt)
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 6.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                    .clickable { selectedIndex = null }
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = selectedValueText,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    maxLines = 1
+                )
+                Text(
+                    text = selectedTimeText,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                    maxLines = 1
+                )
+            }
+        }
+
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -961,6 +1017,24 @@ fun SparklineWithScales(
                 modifier = Modifier
                     .weight(0.8f)
                     .fillMaxHeight()
+                    .testTag("sparkline_canvas")
+                    .pointerInput(pointsData) {
+                        detectTapGestures { offset ->
+                            val idx = sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size)
+                            selectedIndex = if (selectedIndex == idx) null else idx
+                        }
+                    }
+                    .pointerInput(pointsData) {
+                        detectHorizontalDragGestures(
+                            onDragStart = { offset ->
+                                selectedIndex = sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size)
+                            },
+                            onHorizontalDrag = { change, _ ->
+                                change.consume()
+                                selectedIndex = sparklineIndexForTouchX(change.position.x, size.width.toFloat(), pointsData.size)
+                            }
+                        )
+                    }
             ) {
                 val lineStyle = Stroke(
                     width = 1.dp.toPx(),
@@ -991,18 +1065,18 @@ fun SparklineWithScales(
                     pathEffect = lineStyle.pathEffect
                 )
 
-                if (cleanData.size > 1) {
-                    val points = cleanData.mapIndexed { idx, value ->
-                        val x = (idx.toFloat() / (cleanData.size - 1)) * size.width
+                val points: List<Offset> = if (pointsData.size > 1) {
+                    val computed = pointsData.mapIndexed { idx, pt ->
+                        val x = (idx.toFloat() / (pointsData.size - 1)) * size.width
                         // Keep a 4px cushion at the top and bottom of the canvas so line does not touch borders
-                        val y = 4f + ((size.height - 8f) - (((value - minVal) / delta) * (size.height - 8f)).toFloat())
+                        val y = 4f + ((size.height - 8f) - (((pt.value - minVal) / delta) * (size.height - 8f)).toFloat())
                         Offset(x, y)
                     }
 
                     // Linear area gradient fill below path
                     val areaPath = Path().apply {
                         moveTo(0f, size.height)
-                        points.forEach { pt ->
+                        computed.forEach { pt ->
                             lineTo(pt.x, pt.y)
                         }
                         lineTo(size.width, size.height)
@@ -1017,8 +1091,8 @@ fun SparklineWithScales(
 
                     // Line stroke
                     val linePath = Path().apply {
-                        points.getOrNull(0)?.let { moveTo(it.x, it.y) }
-                        points.forEach { pt ->
+                        computed.getOrNull(0)?.let { moveTo(it.x, it.y) }
+                        computed.forEach { pt ->
                             lineTo(pt.x, pt.y)
                         }
                     }
@@ -1027,6 +1101,7 @@ fun SparklineWithScales(
                         color = strokeColor,
                         style = Stroke(width = 2.dp.toPx())
                     )
+                    computed
                 } else {
                     // Constant line
                     val halfHeight = size.height / 2
@@ -1035,6 +1110,32 @@ fun SparklineWithScales(
                         start = Offset(0f, halfHeight),
                         end = Offset(size.width, halfHeight),
                         strokeWidth = 2.dp.toPx()
+                    )
+                    listOf(Offset(size.width / 2f, halfHeight))
+                }
+
+                selectedIndex?.let { idx ->
+                    val pt = points.getOrNull(idx) ?: return@let
+                    drawLine(
+                        color = strokeColor.copy(alpha = 0.55f),
+                        start = Offset(pt.x, 0f),
+                        end = Offset(pt.x, size.height),
+                        strokeWidth = 1.dp.toPx()
+                    )
+                    drawCircle(
+                        color = strokeColor.copy(alpha = 0.22f),
+                        radius = 7.dp.toPx(),
+                        center = pt
+                    )
+                    drawCircle(
+                        color = surfaceColor,
+                        radius = 4.5.dp.toPx(),
+                        center = pt
+                    )
+                    drawCircle(
+                        color = strokeColor,
+                        radius = 3.dp.toPx(),
+                        center = pt
                     )
                 }
             }
@@ -1092,7 +1193,7 @@ fun SparklineWithScales(
                 fontWeight = FontWeight.Medium
             )
             Text(
-                text = stringResource(R.string.chart_measurements_count, cleanData.size),
+                text = stringResource(R.string.chart_measurements_count, pointsData.size),
                 fontSize = 8.sp,
                 color = textColor.copy(alpha = 0.5f),
                 fontWeight = FontWeight.Normal

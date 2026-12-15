@@ -27,6 +27,13 @@ import kotlinx.coroutines.withContext
 import kotlin.time.Duration.Companion.milliseconds
 import de.nichu42.boxviewer.widget.SenseBoxWidgetProvider
 
+// Start close to the user so the API's 20-result cap cannot crowd out the nearest stations.
+private const val NEARBY_MIN_RADIUS_METERS = 2_000
+private const val MIN_NEARBY_RESULTS = 5
+private val NEARBY_RADIUS_STEPS_METERS = listOf(
+    2_000, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000
+)
+
 class SenseBoxViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = SenseBoxDatabase.getDatabase(application)
@@ -409,20 +416,13 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
             _autocompleteResults.value = emptyList()
             _hasSearchBeenDone.value = true
             try {
-                var found = false
-                val steps = listOf(25000, 50000, 100000, 250000, 500000)
-                for (radius in steps) {
-                    val results = repository.findNearBoxes(lng, lat, radius)
-                    if (results.isNotEmpty()) {
-                        _rawDiscoveredBoxes.value = results
-                        resolveLocationsFor(results)
-                        _searchRadiusUsed.value = radius
-                        _searchRadiusKm.value = radius / 1000
-                        found = true
-                        break
-                    }
-                }
-                if (!found) {
+                val (results, radius) = findNearbyBoxesInEscalatingRadius(lng, lat, NEARBY_MIN_RADIUS_METERS)
+                if (results.isNotEmpty()) {
+                    _rawDiscoveredBoxes.value = results
+                    resolveLocationsFor(results)
+                    _searchRadiusUsed.value = radius
+                    _searchRadiusKm.value = radius / 1000
+                } else {
                     _rawDiscoveredBoxes.value = emptyList()
                     _errorMessage.value = "No senseBoxes found within 500 km of \"$cityName\"."
                     _searchRadiusUsed.value = 500000
@@ -558,11 +558,8 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun getBoxLastUpdatedDate(box: SenseBox): java.util.Date? {
-        val cached = boxLastUpdatedCache[box.id]
-        if (cached != null) {
-            return if (cached == -1L) null else java.util.Date(cached)
-        }
-
+        // Prefer the embedded sensor measurements (detail responses). Check them before
+        // the per-box cache so a detail refresh can replace an earlier compact-result entry.
         val sensorsList = box.sensors
         if (sensorsList != null) {
             val dates = sensorsList.mapNotNull { getSensorLastMeasurementDate(it) }
@@ -572,10 +569,16 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
                 return maxDate
             }
         }
-        // Compact list results (near/name search) embed no sensors; fall back to
-        // the box-level timestamps so recency filtering and labels keep working.
+
+        val cached = boxLastUpdatedCache[box.id]
+        if (cached != null) {
+            return if (cached == -1L) null else java.util.Date(cached)
+        }
+
+        // Compact list results (near/name search) embed no sensors. Only lastMeasurementAt
+        // is a measurement timestamp; updatedAt is box metadata (settings/creation/import)
+        // and can be years older than the latest reading, so never treat it as freshness.
         val fallback = de.nichu42.boxviewer.util.ApiTimestamps.parse(box.lastMeasurementAt)
-            ?: de.nichu42.boxviewer.util.ApiTimestamps.parse(box.updatedAt)
         if (fallback != null) {
             boxLastUpdatedCache[box.id] = fallback.time
         } else {
@@ -587,11 +590,11 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
     fun formatLastUpdated(box: SenseBox): String {
         val ctx = de.nichu42.boxviewer.util.LocaleHelper.getLocalizedContext(getApplication())
         val locale = ctx.resources.configuration.locales[0]
-        val cacheKey = "${locale.toLanguageTag()}|${box.id}"
+        val date = getBoxLastUpdatedDate(box) ?: return ctx.getString(R.string.last_updated_never)
+        val cacheKey = "${locale.toLanguageTag()}|${box.id}|${date.time}"
         val cached = boxLastUpdatedTextCache[cacheKey]
         if (cached != null) return cached
 
-        val date = getBoxLastUpdatedDate(box) ?: return ctx.getString(R.string.last_updated_never)
         val result = try {
             val sdf = java.text.SimpleDateFormat(ctx.getString(R.string.date_format_full), locale)
             ctx.getString(R.string.last_updated_format, sdf.format(date))
@@ -1095,7 +1098,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         val now = java.util.Date()
         val refCoords = lastSearchedCoords.value
 
-        return rawList.filter { box ->
+        val filtered = rawList.filter { box ->
             // 1. Exposure filter
             val matchesExposure = when (exposure) {
                 ExposureFilter.ALL -> true
@@ -1129,6 +1132,16 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
                 }
             } else {
                 true
+            }
+        }.distinctBy { it.id }
+
+        if (refCoords == null) return filtered
+        return filtered.sortedBy { box ->
+            val boxCoords = box.currentLocation?.coordinates
+            if (boxCoords != null && boxCoords.size >= 2) {
+                calculateDistanceKm(refCoords.second, refCoords.first, boxCoords[1], boxCoords[0])
+            } else {
+                Double.MAX_VALUE
             }
         }
     }
@@ -1302,7 +1315,60 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun findBoxesNear(longitude: Double, latitude: Double, maxDistanceMeters: Int = 25000) {
+    private suspend fun findNearbyBoxesInEscalatingRadius(
+        longitude: Double,
+        latitude: Double,
+        minRadiusMeters: Int,
+        autoExpand: Boolean = true
+    ): Pair<List<SenseBox>, Int> {
+        val steps = if (autoExpand) {
+            (NEARBY_RADIUS_STEPS_METERS + minRadiusMeters)
+                .distinct()
+                .filter { it >= minRadiusMeters }
+                .sorted()
+        } else {
+            listOf(minRadiusMeters)
+        }
+        val boxesById = LinkedHashMap<String, SenseBox>()
+        val enrichedIds = mutableSetOf<String>()
+        var radius = steps.firstOrNull() ?: minRadiusMeters
+
+        for (step in steps) {
+            radius = step
+            val batch = repository.findNearBoxes(longitude, latitude, step)
+            for (box in batch) {
+                if (!boxesById.containsKey(box.id)) {
+                    boxesById[box.id] = box
+                }
+            }
+
+            // Compact list entries have no sensor measurements; fetch full details so the
+            // last-updated filter and labels work. This also makes filtering robust when
+            // the user changes exposure/age filters after the search.
+            val toEnrich = batch.map { it.id }.filter { it !in enrichedIds }
+            if (toEnrich.isNotEmpty()) {
+                enrichedIds.addAll(toEnrich)
+                val details = repository.fetchBoxDetails(toEnrich)
+                for ((id, detail) in details) {
+                    if (boxesById.containsKey(id)) {
+                        boxesById[id] = detail
+                    }
+                }
+            }
+
+            if (!autoExpand) break
+            val visible = filterBoxes(
+                boxesById.values.toList(),
+                selectedExposure.value,
+                _lastUpdatedMinutes.value,
+                step / 1000
+            )
+            if (visible.size >= MIN_NEARBY_RESULTS) break
+        }
+        return boxesById.values.toList() to radius
+    }
+
+    fun findBoxesNear(longitude: Double, latitude: Double, maxDistanceMeters: Int = NEARBY_MIN_RADIUS_METERS) {
         lastSearchedCoords.value = Pair(longitude, latitude)
         viewModelScope.launch {
             _isLoading.value = true
@@ -1310,23 +1376,13 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
             _searchRadiusUsed.value = null
             _hasSearchBeenDone.value = true
             try {
-                var found = false
-                val steps = listOf(25000, 50000, 100000, 250000, 500000)
-                val activeSteps = steps.filter { it >= maxDistanceMeters }
-                
-                for (radius in activeSteps) {
-                    val results = repository.findNearBoxes(longitude, latitude, radius)
-                    if (results.isNotEmpty()) {
-                        _rawDiscoveredBoxes.value = results
-                        resolveLocationsFor(results)
-                        _searchRadiusUsed.value = radius
-                        _searchRadiusKm.value = radius / 1000
-                        found = true
-                        break
-                    }
-                }
-                
-                if (!found) {
+                val (results, radius) = findNearbyBoxesInEscalatingRadius(longitude, latitude, maxDistanceMeters)
+                if (results.isNotEmpty()) {
+                    _rawDiscoveredBoxes.value = results
+                    resolveLocationsFor(results)
+                    _searchRadiusUsed.value = radius
+                    _searchRadiusKm.value = radius / 1000
+                } else {
                     _rawDiscoveredBoxes.value = emptyList()
                     _errorMessage.value = getApplication<Application>().getString(R.string.error_no_nearby_senseboxes)
                     _searchRadiusUsed.value = 500000
@@ -1381,20 +1437,13 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
                     val lng = address.longitude
                     lastSearchedCoords.value = Pair(lng, lat)
                     
-                    var found = false
-                    val steps = listOf(25000, 50000, 100000, 250000, 500000)
-                    for (radius in steps) {
-                        val results = repository.findNearBoxes(lng, lat, radius)
-                        if (results.isNotEmpty()) {
-                            _rawDiscoveredBoxes.value = results
-                            resolveLocationsFor(results)
-                            _searchRadiusUsed.value = radius
-                            _searchRadiusKm.value = radius / 1000
-                            found = true
-                            break
-                        }
-                    }
-                    if (!found) {
+                    val (results, radius) = findNearbyBoxesInEscalatingRadius(lng, lat, NEARBY_MIN_RADIUS_METERS)
+                    if (results.isNotEmpty()) {
+                        _rawDiscoveredBoxes.value = results
+                        resolveLocationsFor(results)
+                        _searchRadiusUsed.value = radius
+                        _searchRadiusKm.value = radius / 1000
+                    } else {
                         _rawDiscoveredBoxes.value = emptyList()
                         _errorMessage.value = "No senseBoxes found within 500 km of \"$locationName\"."
                         _searchRadiusUsed.value = 500000
@@ -1424,7 +1473,12 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
             _searchRadiusKm.value = radiusKm
             _hasSearchBeenDone.value = true
             try {
-                val results = repository.findNearBoxes(coords.first, coords.second, radiusKm * 1000)
+                val (results, _) = findNearbyBoxesInEscalatingRadius(
+                    coords.first,
+                    coords.second,
+                    radiusKm * 1000,
+                    autoExpand = false
+                )
                 _rawDiscoveredBoxes.value = results
                 resolveLocationsFor(results)
                 if (results.isEmpty()) {

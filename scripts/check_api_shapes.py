@@ -122,7 +122,8 @@ def check_opensensemap() -> None:
     # 1. Compact list shape: GET /boxes?near=...
     # NOTE: API expects near=lat,lon (verified live 2026-12-09:
     # near=50.14,8.75 finds Hanau, near=8.75,50.14 finds nothing).
-    near = get_osm("/boxes?near=52.5,13.4&maxDistance=25000")
+    # App always passes limit=20 (new API defaults to 5, max 20).
+    near = get_osm("/boxes?near=52.5,13.4&maxDistance=25000&limit=20")
     check("near returns a non-empty list", isinstance(near, list) and len(near) > 0,
           f"got {type(near).__name__} len={len(near) if isinstance(near, list) else '?'}")
     if isinstance(near, list) and near:
@@ -135,7 +136,7 @@ def check_opensensemap() -> None:
               f"keys={sorted(first.keys())}")
 
     # 2. Compact list shape: GET /boxes?name=...
-    by_name = get_osm("/boxes?name=Berlin")
+    by_name = get_osm("/boxes?name=Berlin&limit=20")
     check("name search returns a non-empty list", isinstance(by_name, list) and len(by_name) > 0)
     if isinstance(by_name, list) and by_name:
         check("name item has id or _id", "id" in by_name[0] or "_id" in by_name[0])

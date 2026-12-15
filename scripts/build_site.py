@@ -285,8 +285,13 @@ def build_changelog_page(changelog_text: str, template: str) -> str:
         if current is None:
             continue
 
-        # Category: ### Added / Fixed / Changed / Removed
-        hm = re.match(r'^###\s+(Added|Fixed|Changed|Removed|Updated)', stripped, re.IGNORECASE)
+        # Ignore Markdown reference-style link definitions (e.g. [0.61]: https://...)
+        # and horizontal rules so they don't get appended to the last bullet.
+        if re.match(r'^\[.+?\]:\s+\S+', stripped) or re.match(r'^---+$', stripped):
+            continue
+
+        # Category: ### Added / Changed / Deprecated / Removed / Fixed / Security
+        hm = re.match(r'^###\s+(Added|Changed|Deprecated|Removed|Fixed|Security|Updated)', stripped, re.IGNORECASE)
         if hm:
             current_cat = hm.group(1).capitalize()
             current["cats"].setdefault(current_cat, [])
@@ -309,7 +314,7 @@ def build_changelog_page(changelog_text: str, template: str) -> str:
     cards_html = []
     for sec in sections:
         cats_html = []
-        cat_order = ["Added", "Changed", "Fixed", "Updated", "Removed"]
+        cat_order = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security", "Updated"]
         for cat in cat_order:
             items = sec["cats"].get(cat, [])
             if not items:

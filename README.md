@@ -23,26 +23,26 @@
 ---
 
 <!-- web:intro-start -->
-**BoxViewer** is a modern, fully-featured, open-source Android app for [openSenseMap](https://opensensemap.org) — a global open-data platform for environmental sensor networks and DIY weather stations (senseBoxes).
+**BoxViewer** is an open-source Android app for exploring live environmental data from [openSenseMap](https://opensensemap.org) — a worldwide network of citizen-run weather stations and air-quality sensors (senseBoxes).
 
-Crafted with **Kotlin** and **Jetpack Compose** following Material Design 3 guidelines, BoxViewer enables environmentalists, hobbyists, and researchers to locate nearby sensor stations, monitor micro-climate telemetry streams in real time, and configure home-screen widgets for instant, glanceable observation.
+Find nearby stations, check real-time temperature, air quality, and weather trends, and pin customizable widgets right to your home screen — all in a clean, ad-free, privacy-respecting app.
 <!-- web:intro-end -->
 
 ## ✨ Key Features
 
 <!-- web:features-start -->
-*   **📊 Live Interactive Dashboard**: Favorite and save specific environmental stations. Customize exactly which sensor metrics (Temperature, Humidity, UV, PM2.5, Barometric Pressure, etc.) you want to track at a glance.
-*   **📱 Glanceable Home Widgets**: Customize home screen widgets featuring Material Design 3 theme colors to monitor your favorite senseBox metrics. Supports per-widget text & icon scaling up to 200%, toggling detail styles (Full Details, Value & Unit, Value Only), conditional formatting, AQI display modes, and direct home-screen reconfiguration on Android 12+. 
-*   **🌬️ Air Quality Index Engine**: Six international AQI standards (US EPA, UK DAQI, EU EAQI, Canada AQHI, India, China) with a virtual synthesized sensor and 12-hour NowCast averaging computed locally from cached openSenseMap data.
-*   **📈 Rich Telemetry Analysis**: Deep telemetry streams visualization including units, last updated timestamps, coordinates, station type, and exposure type (indoor vs. outdoor).
-*   **🔍 Smart Discovery Engine**: Locate public senseBoxes from the openSenseMap community using direct search by name/ID, location address auto-complete, or on-demand GPS discovery.
-*   **🌡️ Local Unit Conversion**: Per-sensor unit switching for temperature (°C/°F/K), pressure (hPa/mbar/Pa/inHg/mmHg), and wind (m/s/km/h/mph/kn) performed entirely on-device.
-*   **🌐 Multi-Language Support**: BoxViewer currently supports 8 languages (English, German, Czech, Spanish, French, Hungarian, Italian, Dutch, Polish).
-*   **🔗 Quick Sharing & Deep Linking**: Generate local QR codes to share senseBox stations. Recipients scan the code or open a sharing web link to view the station directly inside the BoxViewer app.
-*   **🔋 Battery & API-Friendly**: Seamless local SQLite caching (`SensorCacheEntity`) and awake-on-unlock widget refresh logic ensure you get fresh data without draining your battery or hammering openSenseMap servers.
-*   **🛡️ Privacy-First & De-Googled Friendly**: 100% free of Google Play Services (GMS) dependencies in the app code. Core functionality relies on the native Android `LocationManager` and direct openSenseMap APIs. Address search and location labels may use the device’s native geocoder (ROM-dependent backend) or an OpenStreetMap-based fallback; see the Privacy Policy for details. Zero telemetry, analytics, or third-party trackers.
-*   **🛠️ Local API Debug Logging**: Opt-in to capture raw API requests, responses, and Moshi parsing results in a JSON Lines (`.jsonl`) file stored locally. Copy or share logs via native sheets to diagnose errors easily.
-*   **🔤 App-Wide Text Scaling**: A dedicated Settings slider lets you scale text throughout the UI (60%–200%) independently of the system font size, making BoxViewer comfortable on tablets, foldables, and Android Automotive displays.
+*   **📊 Your Personal Dashboard**: Save your favorite stations and choose exactly which measurements (Temperature, Humidity, UV, PM2.5, Air Pressure, and more) appear at a glance.
+*   **📱 Customizable Home Widgets**: Put live sensor readings right on your home screen with adaptive Material You colors, adjustable text & icon sizes (up to 200%), compact single-row layouts, color-coded values, and quick reconfiguration on Android 12+.
+*   **📈 Interactive Trend Charts**: Expand any sensor to view its recent history, then tap or slide your finger across the graph to inspect exact values and timestamps along the timeline.
+*   **🌬️ Built-in Air Quality Index (AQI)**: Check air quality using six international standards (US EPA, UK DAQI, EU EAQI, Canada AQHI, India, China), including a 12-hour NowCast summary calculated right on your device.
+*   **🔍 Easy Station Discovery**: Find public senseBoxes by name, station ID, city/address search, or your current GPS location, with filters for distance and active stations.
+*   **🌡️ Your Preferred Units**: Switch between °C/°F/K for temperature, hPa/mbar/Pa/inHg/mmHg for pressure, and m/s, km/h, mph, or knots for wind — converted instantly on your phone.
+*   **🌐 9 Languages**: Available in English, German, Czech, Spanish, French, Hungarian, Italian, Dutch, and Polish.
+*   **🔗 Easy Sharing**: Share any station via QR code or a short link that opens directly in BoxViewer.
+*   **🔋 Battery-Friendly**: Smart local caching and wake-on-unlock widget updates keep your readings fresh without draining your battery or overloading openSenseMap.
+*   **🛡️ Privacy-First & De-Googled Friendly**: Works without Google Play Services (great for GrapheneOS, CalyxOS, and LineageOS) with zero tracking, ads, or analytics. Address search uses your device's built-in geocoder with an OpenStreetMap fallback; see the Privacy Policy for details.
+*   **🔤 Adjustable Text Size**: Scale text across the entire app (60%–200%) independently of your system font size — handy on phones, tablets, foldables, and car displays.
+*   **🛠️ Optional Troubleshooting Logs**: If something goes wrong, you can opt in to save local diagnostic logs and share them manually when reporting a bug — nothing is ever sent in the background.
 <!-- web:features-end -->
 
 ---
@@ -50,33 +50,33 @@ Crafted with **Kotlin** and **Jetpack Compose** following Material Design 3 guid
 ## 📥 Download & Install
 
 <!-- web:download-start -->
-BoxViewer is compatible with Android 7.0 (API 24) and above and is distributed via Google Play, GitHub Releases, and Obtainium.
+BoxViewer runs on Android 7.0 and newer and is available on Google Play, GitHub Releases, and Obtainium.
 
 ### ▶️ Google Play Store
 <a href="https://play.google.com/store/apps/details?id=de.nichu42.boxviewer">
   <img alt="Get it on Google Play" src="metadata/badges/badge_google_play.png" height="80" />
 </a>
 
-*   **Official Release**: Download stable production releases directly from the **[Google Play Store](https://play.google.com/store/apps/details?id=de.nichu42.boxviewer)**.
-*   **Open Testing (Beta)**: Opt-in directly on Google Play to test upcoming pre-release builds and new features ahead of general release.
+*   **Stable Release**: Install the latest tested version from the **[Google Play Store](https://play.google.com/store/apps/details?id=de.nichu42.boxviewer)**.
+*   **Open Testing (Beta)**: Join the beta right on Google Play if you'd like to try new features early.
 
 ### 📦 Direct Download & GitHub Releases
 <a href="https://github.com/nichu42/boxviewer/releases">
   <img alt="Get it on GitHub" src="metadata/badges/badge_github.png" height="80" />
 </a>
 
-You can download APK packages directly from the **[GitHub Releases](https://github.com/nichu42/boxviewer/releases)** page:
-*   **Latest Releases**: Official stable releases, tested and recommended for general use.
-*   **Pre-Releases**: Early test builds (Open Beta) published in parallel with the Google Play Open Testing track for users who prefer to try the newest features immediately.
+Prefer to install the app directly? Grab an APK from **[GitHub Releases](https://github.com/nichu42/boxviewer/releases)**:
+*   **Latest Releases**: Stable versions recommended for everyday use.
+*   **Pre-Releases**: Early test builds published alongside the Google Play beta.
 
 ### 🔄 Automatic Updates with Obtainium
 <a href="obtainium://add/https%3A%2F%2Fgithub.com%2Fnichu42%2Fboxviewer">
   <img alt="Get it on Obtainium" src="metadata/badges/badge_obtainium.png" height="80" />
 </a>
 
-Tap the button above to add BoxViewer directly to your existing **[Obtainium](https://obtainium.imranr.dev/)** installation — it will open the *Add App* screen pre-filled and ready to confirm. Don't have Obtainium yet? Download it first from **[obtainium.imranr.dev](https://obtainium.imranr.dev/)**.
+Tap the button above to add BoxViewer straight to **[Obtainium](https://obtainium.imranr.dev/)** — everything is pre-filled and ready to confirm. Don't have Obtainium yet? You can grab it at **[obtainium.imranr.dev](https://obtainium.imranr.dev/)**.
 
-Once added, Obtainium will automatically track GitHub releases (including pre-releases if enabled).
+Once added, Obtainium keeps BoxViewer up to date automatically from GitHub Releases (including pre-releases if you turn them on).
 <!-- web:download-end -->
 
 ---
@@ -84,7 +84,7 @@ Once added, Obtainium will automatically track GitHub releases (including pre-re
 ## ☕ Support the Developer
 
 <!-- web:support-start -->
-BoxViewer is developed with love as an open-source project. If you are happy with the app and would like to support its ongoing development, please consider donating:
+BoxViewer is built and maintained as a free, open-source project. If you enjoy using it and would like to support its development, a coffee or small donation is always appreciated:
 
 <p align="left">
   <a href="https://ko-fi.com/nichu42"><img src="https://img.shields.io/badge/Support_on_Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white" alt="Support on Ko-fi" /></a>
@@ -94,60 +94,60 @@ BoxViewer is developed with love as an open-source project. If you are happy wit
 
 ---
 
-## 🌍 Data, Geocoding & Attribution
+## 🌍 Data, Maps & Attribution
 
 <!-- web:attribution-start -->
 
-### 📡 openSenseMap API
-This app utilizes the open API provided by **openSenseMap**, an open-source platform dedicated to collecting and exploring environmental sensor data from around the globe.
+### 📡 openSenseMap
+BoxViewer displays live environmental data from **openSenseMap**, an open-data platform for citizen-run weather and air-quality stations around the world.
 
-*   **What is openSenseMap?**: Originally emerged from a research project at the University of Münster (Germany), openSenseMap has grown into one of the largest citizen-operated sensor networks in the world. It provides a free platform for schools, universities, scientists, and citizen enthusiasts to publish real-time environmental measurements—such as air quality, temperature, and humidity—and share them as Open Data.
-*   **Who operates it?**: The platform is operated and maintained by **openSenseLab gGmbH**, a non-profit organization based in Münster, Germany, dedicated to promoting digital sovereignty, education, and public participation in scientific environmental monitoring.
-*   **Support Open Data!**: openSenseMap is completely free to use and relies heavily on community contributions and donations to keep its servers running and its data accessible to all. If you love the environmental insights provided in this app, please consider supporting their project:
+*   **What is openSenseMap?**: Started as a research project at the University of Münster in Germany, openSenseMap has grown into one of the largest community sensor networks in the world — letting schools, universities, scientists, and hobbyists share live measurements like temperature, humidity, and air quality freely as Open Data.
+*   **Who runs it?**: The platform is run by **openSenseLab gGmbH**, a non-profit organization in Münster, Germany, focused on open environmental data and education.
+*   **Support Open Data**: openSenseMap is free to use and relies on community support and donations to stay online:
     *   **Explore**: [opensensemap.org](https://opensensemap.org)
-    *   **Build**: [sensebox.de](https://sensebox.de)
+    *   **Build a station**: [sensebox.de](https://sensebox.de)
     *   **Source code**: [sensebox/openSenseMap](https://github.com/sensebox/openSenseMap) · [sensebox/openSenseMap-API](https://github.com/sensebox/openSenseMap-API)
     *   **Donate**: [Donate via Betterplace](https://www.betterplace.org/en/projects/89947-opensensemap-org-the-free-map-for-environmental-data)
 
-### 📍 Geocoding & Address Lookup
-To resolve coordinates to readable address labels (e.g., city/country) and enable searching for locations without relying on proprietary Google Play Services, BoxViewer integrates open-source OpenStreetMap (OSM) data backends:
-*   **Photon Geocoder**: An open, privacy-friendly search and reverse-geocoding service powered by OpenStreetMap data, operated by **[komoot GmbH](https://www.komoot.com)**, Berlin, Germany.
-*   **Nominatim Geocoder**: An open-source search and reverse-geocoding engine for OpenStreetMap data, operated by the **[OpenStreetMap Foundation](https://osmfoundation.org)**.
+### 📍 Address Search & Location Labels
+To look up city names and let you search by address without relying on Google Play Services, BoxViewer uses open-source OpenStreetMap services as a fallback:
+*   **Photon**: A privacy-friendly OpenStreetMap search service run by **[komoot GmbH](https://www.komoot.com)** in Berlin, Germany.
+*   **Nominatim**: An open-source OpenStreetMap search service run by the **[OpenStreetMap Foundation](https://osmfoundation.org)**.
 
-We are extremely grateful to the **OpenStreetMap contributors** for providing the underlying open map data that powers the geo features of this app.
+Thank you to the **OpenStreetMap contributors** whose map data makes location search possible.
 
-📄 **Full Attributions & Licenses**: For a complete inventory of third-party libraries, data sources, and graphic artwork credits, see **[CREDITS.md](CREDITS.md)**.
+📄 **Full Credits & Licenses**: See **[CREDITS.md](CREDITS.md)** for the complete list of libraries, data sources, and artwork credits.
 <!-- web:attribution-end -->
 
 ---
 
-## 🍃 Air Quality Index (AQI) Integration
+## 🍃 Air Quality Index (AQI)
 
 <!-- web:aqi-start -->
 
-BoxViewer features a built-in Air Quality Index engine that supports six major international standards:
-1. **US EPA AQI**: 0–500 numerical scale (United States standard)
-2. **UK DAQI (DEFRA)**: 1–10 numerical scale (United Kingdom standard)
-3. **European EAQI**: Qualitative severity bands (European Union standard)
-4. **Canada AQHI**: 1–10+ numerical scale (Canadian PM2.5-only risk indicator)
-5. **India AQI**: 0–500 numerical scale (Indian standard)
-6. **China AQI**: 0–500 numerical scale (Chinese HJ 633-2012 standard)
+BoxViewer includes a built-in Air Quality Index calculator supporting six international standards:
+1. **US EPA AQI**: 0–500 scale (United States)
+2. **UK DAQI (DEFRA)**: 1–10 scale (United Kingdom)
+3. **European EAQI**: Descriptive air quality bands (European Union)
+4. **Canada AQHI**: 1–10+ health risk scale (Canada, PM2.5-based)
+5. **India AQI**: 0–500 scale (India)
+6. **China AQI**: 0–500 scale (China)
 
 ### ⚙️ How it Works
 
-*   **Consolidated Virtual Sensor**: If a senseBox measures particulate matter (PM2.5 and/or PM10), BoxViewer generates a local virtual sensor titled **"Air Quality Index (Instant)"**. If both PM2.5 and PM10 are present, the index automatically reports the worst-case (maximum) score of the two sub-indices.
-*   **InstantCast**: The live virtual sensor value displayed on the dashboard cards and home screen widgets represents the **InstantCast** (instantaneous concentration converted directly to the selected AQI standard).
-*   **NowCast**: When expanding a detailed sensor card, BoxViewer pulls up to 12 hours of historical readings and applies the official **NowCast** algorithm (a weighted rolling average designed by the EPA to smooth out short-term noise and spikes) to display a true 12-hour AQI NowCast banner.
-*   **Customization**: You can switch between the six AQI standards under the **AQI Standard** setting.
+*   **Automatic AQI Card**: Whenever a station measures fine particulate matter (PM2.5 and/or PM10), BoxViewer adds an **"Air Quality Index"** card automatically. If both PM2.5 and PM10 are available, it shows the stricter (higher-risk) rating.
+*   **Instant Reading**: Your dashboard and widgets show the current air quality right now, converted to whichever AQI standard you prefer.
+*   **12-Hour NowCast**: Tap to expand the AQI card and BoxViewer calculates a 12-hour **NowCast** summary — a weighted rolling average that smooths out brief spikes so you can see the broader trend.
+*   **Your Choice of Standard**: Switch between all six standards anytime under **Settings → AQI Standard**.
 <!-- web:aqi-end -->
 
 ---
 
-## 🌐 Translation & Localization
+## 🌐 Help Translate BoxViewer
 
 <!-- web:translation-start -->
 
-Help make BoxViewer accessible to everyone! Translations are managed directly in this repository — submit corrections, new languages, or improvements as a Pull Request. See [CONTRIBUTING.md](./CONTRIBUTING.md#translations--localization) for the translation guidelines.
+Want to improve a translation or add your language? Translations live right here in the repository — just open a Pull Request. See [CONTRIBUTING.md](./CONTRIBUTING.md#translations--localization) for a quick guide.
 <!-- web:translation-end -->
 
 ---
@@ -156,34 +156,31 @@ Help make BoxViewer accessible to everyone! Translations are managed directly in
 <summary>🛠️ <b>Technical Architecture & Tech Stack (For Developers)</b></summary>
 <br>
 
-BoxViewer adheres to modern Android architecture guidelines (MVVM / Clean Architecture) with clean decoupling between database, networking, and presentation layers.
+BoxViewer follows modern Android architecture practices (MVVM / Clean Architecture) with a clear separation between data, networking, and UI layers.
 
-*   **UI Framework**: [Jetpack Compose](https://developer.android.com/jetcompose) (declarative UI with type-safe Compose Navigation).
-*   **Architecture**: `ViewModel` + `StateFlow` + structured asynchronous coroutines (`lifecycleScope`, `collectAsStateWithLifecycle`).
-*   **Local Persistence Layer**: [Room Database](https://developer.android.com/training/data-storage/room) compiled with KSP to manage configurations, widgets, and offline caches.
-*   **Networking**: [Retrofit 3](https://square.github.io/retrofit/) with [OkHttp 5](https://square.github.io/okhttp/) and [Moshi](https://github.com/square/moshi) for JSON parsing of the openSenseMap API.
-*   **Asynchrony**: Kotlin [Coroutines](https://kotlinlang.org/docs/coroutines-overview.html) & [Flow](https://kotlinlang.org/docs/flow.html).
-*   **QR Code Generation**: [ZXing Core](https://github.com/zxing/zxing) library for local station QR code generation.
-*   **Configuration & Secrets**: Secrets Gradle Plugin using `.env` runtime configurations to decouple build configuration.
-*   **Testing Suite**: [Robolectric](https://robolectric.org/) JVM testing combined with [Roborazzi](https://github.com/takahirom/roborazzi) for visual screenshot regression testing.
+*   **UI Framework**: [Jetpack Compose](https://developer.android.com/jetcompose) with Material 3 and type-safe Compose Navigation.
+*   **Architecture**: `ViewModel` + `StateFlow` + structured coroutines (`lifecycleScope`, `collectAsStateWithLifecycle`).
+*   **Local Storage**: [Room](https://developer.android.com/training/data-storage/room) (KSP) for saved stations, widget configs, and offline sensor caching.
+*   **Networking**: [Retrofit 3](https://square.github.io/retrofit/), [OkHttp 5](https://square.github.io/okhttp/), and [Moshi](https://github.com/square/moshi) for the openSenseMap API.
+*   **Async**: Kotlin [Coroutines](https://kotlinlang.org/docs/coroutines-overview.html) & [Flow](https://kotlinlang.org/docs/flow.html).
+*   **QR Codes**: [ZXing Core](https://github.com/zxing/zxing) for on-device QR generation.
+*   **Testing**: [Robolectric](https://robolectric.org/) JVM tests and [Roborazzi](https://github.com/takahirom/roborazzi) screenshot regression tests.
 </details>
 
 ---
 
-## 📜 Copyright & License Info
+## 📜 License & Privacy
 
 **Copyright (C) 2026 nichu42 and contributors**
 
-This program is free software: you can redistribute it and/or modify it under the terms of the **GNU General Public License v3.0** as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.
+BoxViewer is free, open-source software licensed under the **GNU General Public License v3.0** (GPLv3).
 
-This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.
-
-For details on how user location privacy and on-device telemetry logs are strictly handled, please read the [Privacy Policy](PRIVACY.md).
+To learn how BoxViewer handles location permissions and optional local diagnostic logs, read the [Privacy Policy](PRIVACY.md).
 
 ---
 
-## ⚠️ Affiliation Disclaimer
+## ⚠️ Disclaimer
 
 <!-- web:disclaimer-start -->
-*The BoxViewer app is an independent project and is not affiliated with, endorsed by, or connected to openSenseMap (openSenseLab gGmbH) or senseBox (Reedu GmbH & Co. KG) in any way.*
+*BoxViewer is an independent open-source project and is not affiliated with, endorsed by, or connected to openSenseMap (openSenseLab gGmbH) or senseBox (Reedu GmbH & Co. KG).*
 <!-- web:disclaimer-end -->

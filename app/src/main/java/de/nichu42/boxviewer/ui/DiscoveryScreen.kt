@@ -803,7 +803,13 @@ fun DiscoveryScreen(
                     items(visibleBoxes, key = { it.id }) { box ->
                         val isFav = isFavoritedBoxId.contains(box.id)
                         val resolvedLoc = boxLocations[box.id]
-                        val lastUpdatedText = remember(box) { viewModel.formatLastUpdated(box) }
+                        val lastUpdatedText = remember(box) {
+                            if (viewModel.getBoxLastUpdatedDate(box) != null) {
+                                viewModel.formatLastUpdated(box)
+                            } else {
+                                null
+                            }
+                        }
                         val hasOutdated = remember(box, lastUpdatedMinutes) {
                             viewModel.hasOutdatedSensors(box, lastUpdatedMinutes)
                         }
@@ -866,7 +872,7 @@ fun DiscoveryScreen(
 fun DiscoveredBoxCard(
     box: SenseBox,
     resolvedLocation: String?,
-    lastUpdatedText: String,
+    lastUpdatedText: String?,
     isFavorite: Boolean,
     hasOutdatedSensors: Boolean,
     distanceKm: Double? = null,
@@ -980,39 +986,43 @@ fun DiscoveredBoxCard(
                 }
 
 
-                Row(
-                    modifier = Modifier.padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Schedule,
-                        contentDescription = stringResource(R.string.cd_updated_time),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(12.dp)
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        text = lastUpdatedText,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    if (hasOutdatedSensors) {
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.Default.Warning,
-                            contentDescription = stringResource(R.string.discovery_some_metrics_outdated),
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = stringResource(R.string.discovery_some_metrics_outdated),
-                            style = MaterialTheme.typography.bodySmall,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.error
-                        )
+                if (lastUpdatedText != null || hasOutdatedSensors) {
+                    Row(
+                        modifier = Modifier.padding(top = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (lastUpdatedText != null) {
+                            Icon(
+                                imageVector = Icons.Default.Schedule,
+                                contentDescription = stringResource(R.string.cd_updated_time),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = lastUpdatedText,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 10.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (hasOutdatedSensors) {
+                            if (lastUpdatedText != null) Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = stringResource(R.string.discovery_some_metrics_outdated),
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(12.dp)
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = stringResource(R.string.discovery_some_metrics_outdated),
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 }
 

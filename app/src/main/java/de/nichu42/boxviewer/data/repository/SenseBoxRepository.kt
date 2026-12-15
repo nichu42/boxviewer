@@ -12,6 +12,9 @@ import de.nichu42.boxviewer.util.SensorSortKey
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
 class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
@@ -239,10 +242,11 @@ class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
         val url = "https://api.opensensemap.org/boxes".toHttpUrlOrNull()!!
             .newBuilder()
             .addQueryParameter("name", query)
+            .addQueryParameter("limit", MAX_QUERY_LIMIT.toString())
             .build()
             .toString()
         logApiCall(url) {
-            api.searchBoxes(query)
+            api.searchBoxes(query, MAX_QUERY_LIMIT)
         }
     }
 
@@ -256,11 +260,57 @@ class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
             .newBuilder()
             .addQueryParameter("near", nearParam)
             .addQueryParameter("maxDistance", maxDistanceMeters.toString())
+            .addQueryParameter("limit", MAX_QUERY_LIMIT.toString())
             .build()
             .toString()
         logApiCall(url) {
-            api.getBoxesNear(nearParam, maxDistanceMeters)
+            api.getBoxesNear(nearParam, maxDistanceMeters, MAX_QUERY_LIMIT)
         }
+    }
+
+    /**
+     * Fetches full box details (including embedded sensors' lastMeasurement timestamps)
+     * for compact nearby-search results. The new API's `/boxes?near` list omits sensors
+     * and only has metadata `updatedAt`, so detail calls are needed to know real freshness.
+     * Results are cached briefly and fetched with bounded concurrency to stay API-friendly.
+     */
+    suspend fun fetchBoxDetails(boxIds: List<String>): Map<String, SenseBox> = withContext(Dispatchers.IO) {
+        val distinctIds = boxIds.distinct()
+        if (distinctIds.isEmpty()) return@withContext emptyMap()
+
+        val now = System.currentTimeMillis()
+        val result = mutableMapOf<String, SenseBox>()
+        val missing = mutableListOf<String>()
+        for (id in distinctIds) {
+            val cached = detailCache[id]
+            if (cached != null && now - cached.first < DETAIL_CACHE_TTL_MS) {
+                result[id] = cached.second
+            } else {
+                missing.add(id)
+            }
+        }
+
+        for (chunk in missing.chunked(4)) {
+            val fetched = coroutineScope {
+                chunk.map { id ->
+                    async {
+                        try {
+                            val url = "https://api.opensensemap.org/boxes/$id"
+                            val box = logApiCall(url) { api.getBox(id) }
+                            detailCache[id] = System.currentTimeMillis() to box
+                            id to box
+                        } catch (e: Exception) {
+                            e.printStackTrace()
+                            id to null
+                        }
+                    }
+                }.awaitAll()
+            }
+            for ((id, box) in fetched) {
+                if (box != null) result[id] = box
+            }
+        }
+        result
     }
 
     suspend fun refreshAllSavedBoxes(force: Boolean = false) = withContext(Dispatchers.IO) {
@@ -423,6 +473,10 @@ class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
     }
 
     companion object {
+        // New openSenseMap API defaults /boxes to limit=5 and rejects limit>20 with HTTP 422.
+        private const val MAX_QUERY_LIMIT = 20
+        private const val DETAIL_CACHE_TTL_MS = 60_000L
+        private val detailCache = java.util.concurrent.ConcurrentHashMap<String, Pair<Long, SenseBox>>()
         private val lastForcedFetchTimes = java.util.concurrent.ConcurrentHashMap<String, Long>()
         @Volatile
         private var lastToastTime = 0L
@@ -430,6 +484,7 @@ class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
         fun clearMemoryCaches() {
             // Aggressive clear on trim — throttle map is small and repopulates on next force refresh.
             lastForcedFetchTimes.clear()
+            detailCache.clear()
         }
     }
 }

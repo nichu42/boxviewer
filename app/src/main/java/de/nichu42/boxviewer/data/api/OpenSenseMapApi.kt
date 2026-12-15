@@ -13,12 +13,15 @@ interface OpenSenseMapApi {
     @GET("boxes")
     suspend fun getBoxesNear(
         @Query("near") near: String, // "latitude,longitude" — API expects lat,lon (verified live 2026-12-09)
-        @Query("maxDistance") maxDistance: Int // in meters
+        @Query("maxDistance") maxDistance: Int, // in meters
+        // New API defaults to only 5 results (max 20); request the max so nearby boxes are not cut off.
+        @Query("limit") limit: Int = 20
     ): List<SenseBox>
 
     @GET("boxes")
     suspend fun searchBoxes(
-        @Query("name") name: String
+        @Query("name") name: String,
+        @Query("limit") limit: Int = 20
     ): List<SenseBox>
 
     @GET("boxes/{boxId}/data/{sensorId}")
