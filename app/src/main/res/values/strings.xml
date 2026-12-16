@@ -296,6 +296,44 @@ To ensure stability, you can choose to start over fresh (which will clear your b
     <string name="chart_oldest">"Oldest"</string>
     <string name="chart_latest">"Latest"</string>
     <string name="chart_measurements_count">"%1$d measurements"</string>
+    <string name="trend_explore_history_button">"Explore history"</string>
+    <string name="trend_preset_24h" translatable="false">"24h"</string>
+    <string name="trend_preset_7d" translatable="false">"7d"</string>
+    <string name="trend_preset_30d" translatable="false">"30d"</string>
+    <string name="trend_preset_1y" translatable="false">"1y"</string>
+    <string name="trend_size_mb" translatable="false">"%.1f MB"</string>
+    <string name="trend_custom_range">"Custom"</string>
+    <string name="trend_custom_from">"From"</string>
+    <string name="trend_custom_to">"To"</string>
+    <string name="trend_custom_error_invalid">"Invalid date"</string>
+    <string name="trend_custom_error_order">"Start date must be on or before the end date."</string>
+    <string name="trend_custom_error_too_long">"Range too long — at most %1$d days for this sensor."</string>
+    <string name="trend_custom_error_before_sensor">"This sensor didn't exist yet."</string>
+    <string name="trend_custom_error_future">"Date is in the future."</string>
+    <string name="trend_custom_format_hint">"Date format: %1$s"</string>
+    <string name="cd_pick_date">"Pick date"</string>
+    <string name="trend_active_range_preset">"%1$s · %2$s – %3$s"</string>
+    <string name="trend_choose_range">"Choose a timeframe to load historical data."</string>
+    <string name="trend_downloading">"Downloading history…"</string>
+    <string name="trend_preset_over_budget_hint">"Some ranges exceed the %1$s download limit for this sensor."</string>
+    <string name="trend_stat_min">"Min"</string>
+    <string name="trend_stat_max">"Max"</string>
+    <string name="trend_stat_avg">"Average"</string>
+    <string name="trend_values_summary">"%1$d values · %2$d points"</string>
+    <string name="trend_empty">"No data in the selected timeframe."</string>
+    <string name="trend_error_network">"History could not be loaded. Check your connection and try again."</string>
+    <string name="trend_error_budget">"Download exceeded the %1$s limit and was stopped."</string>
+    <string name="trend_error_unavailable">"History isn't available for this sensor."</string>
+    <string name="trend_use_longest_range">"Use longest allowed range"</string>
+    <string name="trend_retry">"Retry"</string>
+    <string name="trend_mobile_warning_title">"Mobile data"</string>
+    <string name="trend_mobile_warning_message">"You're on a metered connection. This download is about %1$s."</string>
+    <string name="trend_mobile_warning_dont_ask">"Don't ask again"</string>
+    <string name="trend_download">"Download"</string>
+    <string name="trend_progress_percent" translatable="false">"%1$d%%"</string>
+    <string name="settings_mobile_data_warning_label">"Warn before large downloads on mobile data"</string>
+    <string name="settings_mobile_data_warning_description">"Ask before downloading history over 2 MB on a metered connection."</string>
+    <string name="chart_bucket_count">"%1$d values"</string>
 
     <!-- Time formatting -->
     <string name="time_unknown">"Unknown"</string>

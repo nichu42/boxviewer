@@ -293,6 +293,44 @@
     <string name="chart_oldest">"Nejstarší"</string>
     <string name="chart_latest">"Nejnovější"</string>
     <string name="chart_measurements_count">"%1$d měření"</string>
+    <string name="trend_explore_history_button">"Prozkoumat historii"</string>
+    <string name="trend_preset_24h" translatable="false">"24h"</string>
+    <string name="trend_preset_7d" translatable="false">"7d"</string>
+    <string name="trend_preset_30d" translatable="false">"30d"</string>
+    <string name="trend_preset_1y" translatable="false">"1y"</string>
+    <string name="trend_size_mb" translatable="false">"%.1f MB"</string>
+    <string name="trend_custom_range">"Vlastní"</string>
+    <string name="trend_custom_from">"Od"</string>
+    <string name="trend_custom_to">"Do"</string>
+    <string name="trend_custom_error_invalid">"Neplatné datum"</string>
+    <string name="trend_custom_error_order">"Datum zahájení musí být nejpozději datum ukončení."</string>
+    <string name="trend_custom_error_too_long">"Rozsah je příliš dlouhý — u tohoto senzoru nejvýše %1$d dní."</string>
+    <string name="trend_custom_error_before_sensor">"Tento senzor tehdy ještě neexistoval."</string>
+    <string name="trend_custom_error_future">"Datum je v budoucnosti."</string>
+    <string name="trend_custom_format_hint">"Formát data: %1$s"</string>
+    <string name="cd_pick_date">"Vybrat datum"</string>
+    <string name="trend_active_range_preset">"%1$s · %2$s – %3$s"</string>
+    <string name="trend_choose_range">"Vyberte časové období pro načtení historických dat."</string>
+    <string name="trend_downloading">"Stahují se historická data…"</string>
+    <string name="trend_preset_over_budget_hint">"Některá období u tohoto senzoru překračují limit stahování %1$s."</string>
+    <string name="trend_stat_min">"Min"</string>
+    <string name="trend_stat_max">"Max"</string>
+    <string name="trend_stat_avg">"Průměr"</string>
+    <string name="trend_values_summary">"%1$d hodnot · %2$d bodů"</string>
+    <string name="trend_empty">"Ve vybraném období nejsou žádná data."</string>
+    <string name="trend_error_network">"Historii se nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu."</string>
+    <string name="trend_error_budget">"Stahování překročilo limit %1$s a bylo zastaveno."</string>
+    <string name="trend_error_unavailable">"Historie pro tento senzor není k dispozici."</string>
+    <string name="trend_use_longest_range">"Použít nejdelší povolené období"</string>
+    <string name="trend_retry">"Zkusit znovu"</string>
+    <string name="trend_mobile_warning_title">"Mobilní data"</string>
+    <string name="trend_mobile_warning_message">"Používáte připojení s datovým limitem. Toto stažení má přibližně %1$s."</string>
+    <string name="trend_mobile_warning_dont_ask">"Příště se neptat"</string>
+    <string name="trend_download">"Stáhnout"</string>
+    <string name="trend_progress_percent" translatable="false">"%1$d%%"</string>
+    <string name="settings_mobile_data_warning_label">"Upozornit před velkými stahováními přes mobilní data"</string>
+    <string name="settings_mobile_data_warning_description">"Ptát se před stažením historie přes 2 MB v síti s datovým limitem."</string>
+    <string name="chart_bucket_count">"%1$d hodnot"</string>
 
     <!-- Time formatting -->
     <string name="time_unknown">"Neznámé"</string>

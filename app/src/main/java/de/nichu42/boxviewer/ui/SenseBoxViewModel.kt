@@ -9,8 +9,15 @@ import de.nichu42.boxviewer.data.api.Measurement
 import de.nichu42.boxviewer.data.api.SenseBox
 import de.nichu42.boxviewer.data.db.SenseBoxDatabase
 import de.nichu42.boxviewer.data.db.SensorCacheEntity
+import de.nichu42.boxviewer.data.repository.HistoryAggregateResult
+import de.nichu42.boxviewer.data.repository.HistoryBudgetExceededException
 import de.nichu42.boxviewer.data.repository.SenseBoxRepository
 import de.nichu42.boxviewer.util.AqiSystem
+import de.nichu42.boxviewer.util.MeasurementTime
+import de.nichu42.boxviewer.util.SensorDisplayConverter
+import java.util.TimeZone
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import de.nichu42.boxviewer.util.AqiCalculator
 import de.nichu42.boxviewer.util.AqiResult
 import de.nichu42.boxviewer.util.SensorSortKey
@@ -66,6 +73,57 @@ internal fun shouldRefreshSensorHistory(
     return nowMs - entry.lastAttemptAtMs >= SENSOR_HISTORY_STALE_MS
 }
 
+/** One chart point on the trend page; bucket fields are set for aggregated tiers. */
+data class TrendPoint(
+    val value: Double,
+    val epochMs: Long,
+    val bucketStartMs: Long? = null,
+    val bucketEndMs: Long? = null,
+    val bucketMin: Double? = null,
+    val bucketMax: Double? = null,
+    val bucketCount: Int? = null
+)
+
+data class TrendStats(
+    val min: Double,
+    val max: Double,
+    val avg: Double?,
+    val rawCount: Long,
+    val chartPointCount: Int
+)
+
+enum class TrendError { NETWORK, BUDGET_EXCEEDED, UNAVAILABLE_SENSOR }
+
+/** Immutable snapshot of the trend page; [pendingRange] awaits mobile-data consent. */
+data class TrendUiState(
+    val boxId: String = "",
+    val sensorId: String = "",
+    val cadenceSeconds: Double? = null,
+    val maxSpanMs: Long? = null,
+    val earliestDataMs: Long? = null,
+    val activeRange: TrendRange? = null,
+    val pendingRange: TrendRange? = null,
+    val pendingEstimatedBytes: Long? = null,
+    val pendingExpectedBytes: Long? = null,
+    val lastRequestedRange: TrendRange? = null,
+    val lastRequestedWindowToMs: Long? = null,
+    val isLoading: Boolean = false,
+    val downloadedBytes: Long = 0L,
+    val displayPoints: List<TrendPoint> = emptyList(),
+    val displayUnit: String? = null,
+    val stats: TrendStats? = null,
+    val error: TrendError? = null,
+    val isEmptyResult: Boolean = false
+)
+
+private data class TrendCacheEntry(
+    val points: List<TrendPoint>,
+    val stats: TrendStats?,
+    val displayUnit: String?,
+    val fetchedAtMs: Long,
+    val windowToMs: Long
+)
+
 class SenseBoxViewModel(application: Application) : AndroidViewModel(application) {
 
     private val db = SenseBoxDatabase.getDatabase(application)
@@ -89,6 +147,9 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     private val _hapticChartFeedback = MutableStateFlow(true)
     val hapticChartFeedback: StateFlow<Boolean> = _hapticChartFeedback.asStateFlow()
+
+    private val _warnLargeDownloadsOnMobileData = MutableStateFlow(true)
+    val warnLargeDownloadsOnMobileData: StateFlow<Boolean> = _warnLargeDownloadsOnMobileData.asStateFlow()
 
     private val _temperatureUnit = MutableStateFlow("°C")
     val temperatureUnit: StateFlow<String> = _temperatureUnit.asStateFlow()
@@ -183,6 +244,280 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         _expandedSensorIds.value = emptySet()
     }
 
+    // ---- Sensor trend (history exploration) page state ----
+
+    private val _trendState = MutableStateFlow(TrendUiState())
+    val trendState: StateFlow<TrendUiState> = _trendState.asStateFlow()
+
+    private val trendCache = mutableMapOf<String, TrendCacheEntry>()
+    private var trendJob: Job? = null
+
+    private data class TrendSensorRef(
+        val phenomenon: String,
+        val targetSensorId: String,
+        val sourceUnit: String?
+    )
+
+    /**
+     * (Re)derives the sensor's cadence from its cached 48h history and updates
+     * the budget-derived limits. Safe to call repeatedly; never touches the
+     * active/pending range or already-loaded points.
+     */
+    fun prepareTrend(boxId: String, sensorId: String) {
+        val current = _trendState.value
+        if (current.boxId != boxId || current.sensorId != sensorId) {
+            _trendState.value = TrendUiState(boxId = boxId, sensorId = sensorId)
+        }
+        val history = _sensorHistoryCache.value["$boxId/$sensorId"]?.measurements.orEmpty()
+        val timestamps = history.mapNotNull { MeasurementTime.parseToEpochMs(it.createdAt) }
+        val cadence = estimateCadenceSeconds(timestamps)
+        val maxSpan = cadence?.let { trendMaxSpanMs(it) } ?: (30L * 86_400_000L)
+        _trendState.value = _trendState.value.copy(
+            boxId = boxId,
+            sensorId = sensorId,
+            cadenceSeconds = cadence,
+            maxSpanMs = maxSpan,
+            earliestDataMs = trendEarliestDataMs(sensorId)
+        )
+    }
+
+    /** Stages [range] as pending; the UI may gate it behind the mobile-data warning. */
+    fun requestTrendRange(range: TrendRange) {
+        val state = _trendState.value
+        val now = System.currentTimeMillis()
+        val (fromMs, toMs) = trendWindowMs(range, now, TimeZone.getDefault())
+        val cadence = state.cadenceSeconds ?: 60.0
+        val spanMs = (toMs - fromMs).coerceAtLeast(0)
+        val estimated = estimateTrendBytes(spanMs, cadence)
+        val expected = estimateTrendPoints(spanMs, cadence) * TREND_MEASURED_BYTES_PER_POINT
+        _trendState.value = state.copy(
+            pendingRange = range,
+            pendingEstimatedBytes = estimated,
+            pendingExpectedBytes = expected,
+            error = null
+        )
+    }
+
+    fun cancelTrendPending() {
+        _trendState.value = _trendState.value.copy(pendingRange = null, pendingEstimatedBytes = null, pendingExpectedBytes = null)
+    }
+
+    fun cancelTrendDownload() {
+        trendJob?.cancel()
+        trendJob = null
+        _trendState.value = _trendState.value.copy(
+            isLoading = false,
+            pendingRange = null,
+            pendingEstimatedBytes = null, pendingExpectedBytes = null
+        )
+    }
+
+    /** Requests the longest range the download budget allows, ending at the last requested end. */
+    fun useLongestAllowedTrendRange() {
+        val state = _trendState.value
+        val toMs = state.lastRequestedWindowToMs ?: System.currentTimeMillis()
+        val span = state.maxSpanMs ?: (30L * 86_400_000L)
+        requestTrendRange(TrendRange.CustomRange(fromMs = toMs - span, toMs = toMs))
+    }
+
+    fun confirmTrendDownload(dontAskAgain: Boolean) {
+        if (dontAskAgain) setWarnLargeDownloadsOnMobileData(false)
+        val state = _trendState.value
+        val range = state.pendingRange ?: return
+        trendJob?.cancel()
+        trendJob = viewModelScope.launch {
+            val zone = TimeZone.getDefault()
+            val now = System.currentTimeMillis()
+            val requestedWindow = trendWindowMs(range, now, zone)
+            // Never ask the API for time before the sensor existed.
+            val fromMs = _trendState.value.earliestDataMs?.let {
+                maxOf(requestedWindow.first, it)
+            } ?: requestedWindow.first
+            val toMs = requestedWindow.second
+            val spanMs = (toMs - fromMs).coerceAtLeast(0)
+            val cadence = _trendState.value.cadenceSeconds ?: 60.0
+            val estimatedPoints = estimateTrendPoints(spanMs, cadence)
+            val granularity = chooseTrendGranularity(estimatedPoints, spanMs)
+            val cacheKey = "${state.boxId}/${state.sensorId}/${trendCacheKey(range)}"
+            val todayStart = MeasurementTime.startOfDayMs(now, zone)
+            val immutablePast = toMs < todayStart
+            val cached = trendCache[cacheKey]
+            if (cached != null && (immutablePast || now - cached.fetchedAtMs < SENSOR_HISTORY_STALE_MS)) {
+                _trendState.value = _trendState.value.copy(
+                    activeRange = range,
+                    pendingRange = null,
+                    pendingEstimatedBytes = null, pendingExpectedBytes = null,
+                    isLoading = false,
+                    displayPoints = cached.points,
+                    displayUnit = cached.displayUnit,
+                    stats = cached.stats,
+                    isEmptyResult = cached.points.isEmpty(),
+                    error = null
+                )
+                return@launch
+            }
+            _trendState.value = _trendState.value.copy(
+                isLoading = true,
+                downloadedBytes = 0L,
+                error = null,
+                lastRequestedRange = range,
+                lastRequestedWindowToMs = toMs
+            )
+            try {
+                val resolved = resolveTrendSensor(state.boxId, state.sensorId)
+                if (resolved == null) {
+                    _trendState.value = _trendState.value.copy(
+                        isLoading = false,
+                        pendingRange = null,
+                        pendingEstimatedBytes = null, pendingExpectedBytes = null,
+                        error = TrendError.UNAVAILABLE_SENSOR
+                    )
+                    return@launch
+                }
+                val result = repository.fetchTrendHistory(
+                    boxId = state.boxId,
+                    phenomenon = resolved.phenomenon,
+                    targetSensorId = resolved.targetSensorId,
+                    fromIso = MeasurementTime.formatIsoUtc(fromMs),
+                    toIso = MeasurementTime.formatIsoUtc(toMs),
+                    granularity = granularity,
+                    zone = zone,
+                    maxBytes = TREND_MAX_DOWNLOAD_BYTES,
+                    onBytesReceived = { bytes ->
+                        _trendState.value = _trendState.value.copy(downloadedBytes = bytes)
+                    }
+                )
+                val (points, stats, displayUnit) = buildTrendDisplay(result, state.sensorId, resolved.sourceUnit)
+                trendCache[cacheKey] = TrendCacheEntry(
+                    points = points,
+                    stats = stats,
+                    displayUnit = displayUnit,
+                    fetchedAtMs = System.currentTimeMillis(),
+                    windowToMs = toMs
+                )
+                _trendState.value = _trendState.value.copy(
+                    activeRange = range,
+                    pendingRange = null,
+                    pendingEstimatedBytes = null, pendingExpectedBytes = null,
+                    isLoading = false,
+                    displayPoints = points,
+                    displayUnit = displayUnit,
+                    stats = stats,
+                    isEmptyResult = result.stats.count == 0L,
+                    error = null
+                )
+            } catch (e: HistoryBudgetExceededException) {
+                _trendState.value = _trendState.value.copy(
+                    isLoading = false,
+                    pendingRange = null,
+                    pendingEstimatedBytes = null, pendingExpectedBytes = null,
+                    error = TrendError.BUDGET_EXCEEDED
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _trendState.value = _trendState.value.copy(
+                    isLoading = false,
+                    pendingRange = null,
+                    pendingEstimatedBytes = null, pendingExpectedBytes = null,
+                    error = TrendError.NETWORK
+                )
+            }
+        }
+    }
+
+    private fun findPmSensor(sensors: List<SensorCacheEntity>): SensorCacheEntity? {
+        val pm25 = sensors.firstOrNull {
+            val title = it.sensorTitle.lowercase()
+            title.contains("pm2.5") || title.contains("pm25") || (it.sensorUnit?.contains("g/m") == true && !title.contains("pm10"))
+        }
+        val pm10 = sensors.firstOrNull {
+            val title = it.sensorTitle.lowercase()
+            title.contains("pm10") || (it.sensorUnit?.contains("g/m") == true && title.contains("pm10"))
+        }
+        return pm25 ?: pm10
+    }
+
+    /** Earliest selectable date for the picker, from the sensor's ObjectId timestamp. */
+    private fun trendEarliestDataMs(sensorId: String): Long? {
+        val targetId = if (sensorId == "virtual_aqi") {
+            findPmSensor(_cachedSensors.value)?.sensorId
+        } else {
+            sensorId
+        }
+        return targetId?.let { objectIdEarliestMs(it) }
+    }
+
+    private suspend fun resolveTrendSensor(boxId: String, sensorId: String): TrendSensorRef? {
+        val sensors = repository.getCachedSensors(boxId)
+        if (sensorId == "virtual_aqi") {
+            val target = findPmSensor(sensors) ?: return null
+            if (target.sensorTitle.isBlank()) return null
+            return TrendSensorRef(target.sensorTitle, target.sensorId, target.sensorUnit)
+        }
+        val entity = sensors.firstOrNull { it.sensorId == sensorId } ?: return null
+        if (entity.sensorTitle.isBlank()) return null
+        return TrendSensorRef(entity.sensorTitle, entity.sensorId, entity.sensorUnit)
+    }
+
+    private fun buildTrendDisplay(
+        result: HistoryAggregateResult,
+        sensorId: String,
+        sourceUnit: String?
+    ): Triple<List<TrendPoint>, TrendStats?, String?> {
+        val isAqi = sensorId == "virtual_aqi"
+        fun hardware(v: Double) = SensorDisplayConverter.convert(
+            rawValue = v.toString(),
+            sourceUnit = sourceUnit,
+            temperatureUnit = _temperatureUnit.value,
+            pressureUnit = _pressureUnit.value,
+            windUnit = _windUnit.value,
+            formatPressure = _formatPressure.value
+        )
+        fun displayValue(raw: Double): Double? = if (isAqi) {
+            aqiChartDisplayValue(calculateInstantCastForBox(raw)).toDoubleOrNull()
+        } else {
+            hardware(raw).numericValue
+        }
+        val displayUnit = if (isAqi) null else (hardware(0.0).unit ?: sourceUnit)
+
+        val points = mutableListOf<TrendPoint>()
+        if (result.rawPoints.isNotEmpty()) {
+            result.rawPoints.forEach { (epochMs, raw) ->
+                displayValue(raw)?.let { points.add(TrendPoint(value = it, epochMs = epochMs)) }
+            }
+        } else {
+            result.buckets.forEach { bucket ->
+                val avg = displayValue(bucket.avg) ?: return@forEach
+                points.add(
+                    TrendPoint(
+                        value = avg,
+                        epochMs = bucket.startMs,
+                        bucketStartMs = bucket.startMs,
+                        bucketEndMs = bucket.endMs,
+                        bucketMin = displayValue(bucket.min),
+                        bucketMax = displayValue(bucket.max),
+                        bucketCount = bucket.count
+                    )
+                )
+            }
+        }
+        val rawStats = result.stats
+        val stats = if (rawStats.count == 0L) null else {
+            val min = displayValue(rawStats.min)
+            val max = displayValue(rawStats.max)
+            if (min == null || max == null) null else TrendStats(
+                min = min,
+                max = max,
+                avg = if (isAqi) null else rawStats.avg?.let { displayValue(it) },
+                rawCount = rawStats.count,
+                chartPointCount = points.size
+            )
+        }
+        return Triple(points, stats, displayUnit)
+    }
+
     data class OpenSenseMapStats(
         val boxesCount: String,
         val measurementsCount: String,
@@ -240,6 +575,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         val prefs = getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
         _useConditionalFormatting.value = prefs.getBoolean("use_conditional_formatting", true)
         _hapticChartFeedback.value = prefs.getBoolean("haptic_chart_feedback", true)
+        _warnLargeDownloadsOnMobileData.value = prefs.getBoolean("warn_large_downloads_on_mobile_data", true)
 
         val oldFahrenheit = prefs.getBoolean("use_fahrenheit", false)
         val defaultTemp = if (oldFahrenheit) "°F" else "°C"
@@ -285,6 +621,13 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         _hapticChartFeedback.value = enabled
         getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit {
             putBoolean("haptic_chart_feedback", enabled)
+        }
+    }
+
+    fun setWarnLargeDownloadsOnMobileData(enabled: Boolean) {
+        _warnLargeDownloadsOnMobileData.value = enabled
+        getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit {
+            putBoolean("warn_large_downloads_on_mobile_data", enabled)
         }
     }
 

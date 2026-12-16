@@ -1,5 +1,7 @@
 package de.nichu42.boxviewer.data.api
 
+import okhttp3.ResponseBody
+import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
@@ -31,6 +33,20 @@ interface OpenSenseMapApi {
         @Query("limit") limit: Int = 20,
         @Query("format") format: String = "json"
     ): List<Measurement>
+
+    /**
+     * Bulk phenomenon download honoring fromDate/toDate windows (verified live
+     * 2026-12-16; no 10k cap unlike the single-sensor endpoint). Streamed as
+     * CSV (`sensorId,createdAt,value,lat,lon`) and aggregated on-device.
+     */
+    @GET("boxes/data")
+    suspend fun getBoxData(
+        @Query("boxid") boxId: String,
+        @Query("phenomenon") phenomenon: String,
+        @Query("fromDate") fromDate: String,
+        @Query("toDate") toDate: String,
+        @Query("format") format: String = "csv"
+    ): Response<ResponseBody>
 
     @GET("stats")
     suspend fun getStats(

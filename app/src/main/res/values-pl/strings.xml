@@ -293,6 +293,44 @@
     <string name="chart_oldest">"Najstarsze"</string>
     <string name="chart_latest">"Najnowsze"</string>
     <string name="chart_measurements_count">"%1$d pomiarów"</string>
+    <string name="trend_explore_history_button">"Przeglądaj historię"</string>
+    <string name="trend_preset_24h" translatable="false">"24h"</string>
+    <string name="trend_preset_7d" translatable="false">"7d"</string>
+    <string name="trend_preset_30d" translatable="false">"30d"</string>
+    <string name="trend_preset_1y" translatable="false">"1y"</string>
+    <string name="trend_size_mb" translatable="false">"%.1f MB"</string>
+    <string name="trend_custom_range">"Niestandardowy"</string>
+    <string name="trend_custom_from">"Od"</string>
+    <string name="trend_custom_to">"Do"</string>
+    <string name="trend_custom_error_invalid">"Nieprawidłowa data"</string>
+    <string name="trend_custom_error_order">"Data początkowa musi być nie późniejsza niż końcowa."</string>
+    <string name="trend_custom_error_too_long">"Zakres jest za długi — dla tego czujnika maksymalnie %1$d dni."</string>
+    <string name="trend_custom_error_before_sensor">"Tego czujnika wtedy jeszcze nie było."</string>
+    <string name="trend_custom_error_future">"Data jest w przyszłości."</string>
+    <string name="trend_custom_format_hint">"Format daty: %1$s"</string>
+    <string name="cd_pick_date">"Wybierz datę"</string>
+    <string name="trend_active_range_preset">"%1$s · %2$s – %3$s"</string>
+    <string name="trend_choose_range">"Wybierz okres, aby wczytać dane historyczne."</string>
+    <string name="trend_downloading">"Pobieranie historii…"</string>
+    <string name="trend_preset_over_budget_hint">"Niektóre okresy przekraczają limit pobierania %1$s dla tego czujnika."</string>
+    <string name="trend_stat_min">"Min"</string>
+    <string name="trend_stat_max">"Maks"</string>
+    <string name="trend_stat_avg">"Średnia"</string>
+    <string name="trend_values_summary">"%1$d wartości · %2$d punktów"</string>
+    <string name="trend_empty">"Brak danych w wybranym okresie."</string>
+    <string name="trend_error_network">"Nie udało się wczytać historii. Sprawdź połączenie i spróbuj ponownie."</string>
+    <string name="trend_error_budget">"Pobieranie przekroczyło limit %1$s i zostało zatrzymane."</string>
+    <string name="trend_error_unavailable">"Historia nie jest dostępna dla tego czujnika."</string>
+    <string name="trend_use_longest_range">"Użyj najdłuższego dozwolonego okresu"</string>
+    <string name="trend_retry">"Ponów"</string>
+    <string name="trend_mobile_warning_title">"Dane mobilne"</string>
+    <string name="trend_mobile_warning_message">"Korzystasz z połączenia z limitem danych. To pobieranie zajmie około %1$s."</string>
+    <string name="trend_mobile_warning_dont_ask">"Nie pytaj ponownie"</string>
+    <string name="trend_download">"Pobierz"</string>
+    <string name="trend_progress_percent" translatable="false">"%1$d%%"</string>
+    <string name="settings_mobile_data_warning_label">"Ostrzegaj przed dużymi pobraniami w sieci komórkowej"</string>
+    <string name="settings_mobile_data_warning_description">"Zapytaj przed pobraniem historii powyżej 2 MB w sieci z limitem danych."</string>
+    <string name="chart_bucket_count">"%1$d wartości"</string>
 
     <!-- Time formatting -->
     <string name="time_unknown">"Nieznane"</string>

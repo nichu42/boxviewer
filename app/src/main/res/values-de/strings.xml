@@ -293,6 +293,44 @@
     <string name="chart_oldest">"Älteste"</string>
     <string name="chart_latest">"Neueste"</string>
     <string name="chart_measurements_count">"%1$d Messungen"</string>
+    <string name="trend_explore_history_button">"Verlauf erkunden"</string>
+    <string name="trend_preset_24h" translatable="false">"24h"</string>
+    <string name="trend_preset_7d" translatable="false">"7d"</string>
+    <string name="trend_preset_30d" translatable="false">"30d"</string>
+    <string name="trend_preset_1y" translatable="false">"1y"</string>
+    <string name="trend_size_mb" translatable="false">"%.1f MB"</string>
+    <string name="trend_custom_range">"Benutzerdefiniert"</string>
+    <string name="trend_custom_from">"Von"</string>
+    <string name="trend_custom_to">"Bis"</string>
+    <string name="trend_custom_error_invalid">"Ungültiges Datum"</string>
+    <string name="trend_custom_error_order">"Das Startdatum muss vor dem Enddatum liegen oder gleich sein."</string>
+    <string name="trend_custom_error_too_long">"Zeitraum zu lang — für diesen Sensor höchstens %1$d Tage."</string>
+    <string name="trend_custom_error_before_sensor">"Diesen Sensor gab es damals noch nicht."</string>
+    <string name="trend_custom_error_future">"Das Datum liegt in der Zukunft."</string>
+    <string name="trend_custom_format_hint">"Datumsformat: %1$s"</string>
+    <string name="cd_pick_date">"Datum auswählen"</string>
+    <string name="trend_active_range_preset">"%1$s · %2$s – %3$s"</string>
+    <string name="trend_choose_range">"Wähle einen Zeitraum, um historische Daten zu laden."</string>
+    <string name="trend_downloading">"Verlauf wird heruntergeladen…"</string>
+    <string name="trend_preset_over_budget_hint">"Einige Zeiträume überschreiten für diesen Sensor das Download-Limit von %1$s."</string>
+    <string name="trend_stat_min">"Min."</string>
+    <string name="trend_stat_max">"Max."</string>
+    <string name="trend_stat_avg">"Durchschnitt"</string>
+    <string name="trend_values_summary">"%1$d Werte · %2$d Punkte"</string>
+    <string name="trend_empty">"Keine Daten im ausgewählten Zeitraum."</string>
+    <string name="trend_error_network">"Der Verlauf konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut."</string>
+    <string name="trend_error_budget">"Der Download hat das Limit von %1$s überschritten und wurde gestoppt."</string>
+    <string name="trend_error_unavailable">"Für diesen Sensor ist kein Verlauf verfügbar."</string>
+    <string name="trend_use_longest_range">"Längsten erlaubten Zeitraum verwenden"</string>
+    <string name="trend_retry">"Erneut versuchen"</string>
+    <string name="trend_mobile_warning_title">"Mobile Daten"</string>
+    <string name="trend_mobile_warning_message">"Du nutzt eine Verbindung mit Datenlimit. Dieser Download umfasst etwa %1$s."</string>
+    <string name="trend_mobile_warning_dont_ask">"Nicht mehr fragen"</string>
+    <string name="trend_download">"Herunterladen"</string>
+    <string name="trend_progress_percent" translatable="false">"%1$d%%"</string>
+    <string name="settings_mobile_data_warning_label">"Vor großen Downloads über mobile Daten warnen"</string>
+    <string name="settings_mobile_data_warning_description">"Vor dem Herunterladen von Verlauf über 2 MB in einem Netz mit Datenlimit fragen."</string>
+    <string name="chart_bucket_count">"%1$d Werte"</string>
 
     <!-- Time formatting -->
     <string name="time_unknown">"Unbekannt"</string>

@@ -293,6 +293,44 @@
     <string name="chart_oldest">"Legrégebbi"</string>
     <string name="chart_latest">"Legújabb"</string>
     <string name="chart_measurements_count">"%1$d mérés"</string>
+    <string name="trend_explore_history_button">"Előzmények felfedezése"</string>
+    <string name="trend_preset_24h" translatable="false">"24h"</string>
+    <string name="trend_preset_7d" translatable="false">"7d"</string>
+    <string name="trend_preset_30d" translatable="false">"30d"</string>
+    <string name="trend_preset_1y" translatable="false">"1y"</string>
+    <string name="trend_size_mb" translatable="false">"%.1f MB"</string>
+    <string name="trend_custom_range">"Egyéni"</string>
+    <string name="trend_custom_from">"Ettől"</string>
+    <string name="trend_custom_to">"Eddig"</string>
+    <string name="trend_custom_error_invalid">"Érvénytelen dátum"</string>
+    <string name="trend_custom_error_order">"A kezdődátumnak legkésőbb a záródátumon kell lennie."</string>
+    <string name="trend_custom_error_too_long">"Túl hosszú időszak — ennél a szenzornál legfeljebb %1$d nap."</string>
+    <string name="trend_custom_error_before_sensor">"Ez a szenzor akkor még nem létezett."</string>
+    <string name="trend_custom_error_future">"A dátum a jövőben van."</string>
+    <string name="trend_custom_format_hint">"Dátumformátum: %1$s"</string>
+    <string name="cd_pick_date">"Dátum kiválasztása"</string>
+    <string name="trend_active_range_preset">"%1$s · %2$s – %3$s"</string>
+    <string name="trend_choose_range">"Válassz időtartományt a történeti adatok betöltéséhez."</string>
+    <string name="trend_downloading">"Előzmények letöltése…"</string>
+    <string name="trend_preset_over_budget_hint">"Egyes időszakok meghaladják az %1$s letöltési korlátot ennél a szenzornál."</string>
+    <string name="trend_stat_min">"Min"</string>
+    <string name="trend_stat_max">"Max"</string>
+    <string name="trend_stat_avg">"Átlag"</string>
+    <string name="trend_values_summary">"%1$d érték · %2$d pont"</string>
+    <string name="trend_empty">"Nincs adat a kiválasztott időszakban."</string>
+    <string name="trend_error_network">"Nem sikerült betölteni az előzményeket. Ellenőrizd a kapcsolatot, és próbáld újra."</string>
+    <string name="trend_error_budget">"A letöltés meghaladta az %1$s korlátot, és leállt."</string>
+    <string name="trend_error_unavailable">"Ennél a szenzornál nem érhető el előzmény."</string>
+    <string name="trend_use_longest_range">"Leghosszabb engedélyezett időszak használata"</string>
+    <string name="trend_retry">"Újra"</string>
+    <string name="trend_mobile_warning_title">"Mobiladat"</string>
+    <string name="trend_mobile_warning_message">"Adatkorlátos kapcsolatot használsz. Ez a letöltés körülbelül %1$s."</string>
+    <string name="trend_mobile_warning_dont_ask">"Ne kérdezd újra"</string>
+    <string name="trend_download">"Letöltés"</string>
+    <string name="trend_progress_percent" translatable="false">"%1$d%%"</string>
+    <string name="settings_mobile_data_warning_label">"Figyelmeztetés nagy letöltések előtt mobiladaton"</string>
+    <string name="settings_mobile_data_warning_description">"Kérdezz rá, mielőtt 2 MB-nál nagyobb előzményt töltesz le adatkorlátos hálózaton."</string>
+    <string name="chart_bucket_count">"%1$d érték"</string>
 
     <!-- Time formatting -->
     <string name="time_unknown">"Ismeretlen"</string>
