@@ -56,7 +56,9 @@ data class BackupWidgetConfig(
     val showBoxName: Boolean = true,
     val showUpdateTime: Boolean = true,
     val useConditionalFormatting: Boolean = true,
-    val aqiDisplayMode: String = "NUMBER_AND_LABEL"
+    val aqiDisplayMode: String = "NUMBER_AND_LABEL",
+    // #61; default true keeps backups from before this field importing as enabled.
+    val openChartOnTap: Boolean = true
 )
 
 data class BackupImportResult(
@@ -124,7 +126,8 @@ object BackupManager {
                 showBoxName = entity.showBoxName,
                 showUpdateTime = entity.showUpdateTime,
                 useConditionalFormatting = entity.useConditionalFormatting,
-                aqiDisplayMode = entity.aqiDisplayMode
+                aqiDisplayMode = entity.aqiDisplayMode,
+                openChartOnTap = entity.openChartOnTap
             )
         }
 
@@ -226,7 +229,8 @@ object BackupManager {
                     showBoxName = wConfig.showBoxName,
                     showUpdateTime = wConfig.showUpdateTime,
                     useConditionalFormatting = wConfig.useConditionalFormatting,
-                    aqiDisplayMode = wConfig.aqiDisplayMode
+                    aqiDisplayMode = wConfig.aqiDisplayMode,
+                    openChartOnTap = wConfig.openChartOnTap
                 )
                 repository.saveWidgetConfig(entity)
                 widgetsCount++

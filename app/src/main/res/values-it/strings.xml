@@ -468,6 +468,9 @@ Attiva la registrazione API nelle impostazioni."</string>
     <string name="widget_config_section_header_buttons">"PULSANTI INTESTAZIONE WIDGET"</string>
     <string name="widget_config_show_refresh_button">"Mostra pulsante di aggiornamento"</string>
     <string name="widget_config_show_refresh_button_description">"Mostra un'icona di sincronizzazione per aggiornare manualmente il widget"</string>
+    <string name="widget_config_open_chart_on_tap">"Aprire il grafico al tocco di un sensore"</string>
+    <string name="widget_config_open_chart_on_tap_description">"Toccare un sensore nel widget apre il suo grafico. Se l’icona di aggiornamento è nascosta, il tocco aggiorna invece."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"Toccare i valori del widget li aggiorna invece di aprire un grafico"</string>
     <string name="widget_config_show_config_button">"Mostra pulsante di configurazione"</string>
     <string name="widget_config_show_config_button_description">"Mostra un'icona a ingranaggio per configurare le impostazioni del widget"</string>
     <string name="widget_config_section_refresh_interval">"INTERVALLO DI AGGIORNAMENTO"</string>

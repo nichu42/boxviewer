@@ -105,7 +105,8 @@ class RoomMigrationTest {
                 SenseBoxDatabase.MIGRATION_5_6,
                 SenseBoxDatabase.MIGRATION_6_7,
                 SenseBoxDatabase.MIGRATION_7_8,
-                SenseBoxDatabase.MIGRATION_8_9
+                SenseBoxDatabase.MIGRATION_8_9,
+                SenseBoxDatabase.MIGRATION_9_10
             )
             .allowMainThreadQueries()
             .build()
@@ -139,6 +140,8 @@ class RoomMigrationTest {
         assertTrue(config.showUpdateTime)
         assertTrue(config.useConditionalFormatting)
         assertEquals("NUMBER_AND_LABEL", config.aqiDisplayMode)
+        // 9→10 openChartOnTap carries its default (enabled) for legacy rows.
+        assertTrue(config.openChartOnTap)
 
         // Sensor cache must survive; localFetchedAt was added by 3→4 with DEFAULT 0.
         val sensors = db.sensorCacheDao().getCachedSensors("box_legacy")
@@ -225,6 +228,7 @@ class RoomMigrationTest {
 
         assertEquals("Fresh Box", db.savedBoxDao().getSavedBox("box_fresh")?.name)
         assertTrue(db.widgetConfigDao().getWidgetConfig(7)?.showBoxName == true)
+        assertTrue(db.widgetConfigDao().getWidgetConfig(7)?.openChartOnTap == true)
         assertEquals(now, db.sensorCacheDao().getCachedSensors("box_fresh")[0].localFetchedAt)
 
         db.close()

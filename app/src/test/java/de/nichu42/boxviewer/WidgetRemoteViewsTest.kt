@@ -85,6 +85,17 @@ class WidgetRemoteViewsTest {
         val appIntent = Intent(context, MainActivity::class.java)
         views.setOnClickPendingIntent(R.id.widget_box_name, PendingIntent.getActivity(context, 1, appIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
 
+        // #61 chart deep link (refresh icon shown): row + value carry the same intent.
+        val chartIntent = Intent(context, MainActivity::class.java).apply {
+            putExtra("box_id", "test_box")
+            putExtra("sensor_id", "sensor_1")
+        }
+        val chartPendingIntent = PendingIntent.getActivity(context, 30001, chartIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        views.setOnClickPendingIntent(R.id.row_1, chartPendingIntent)
+        views.setOnClickPendingIntent(R.id.sensor_value_1, chartPendingIntent)
+        views.setOnClickPendingIntent(R.id.sensor_title_1, chartPendingIntent)
+        views.setOnClickPendingIntent(R.id.sensor_icon_1, chartPendingIntent)
+
         val hostRoot = views.apply(context, null)
         assertNotNull(hostRoot)
     }
@@ -117,6 +128,18 @@ class WidgetRemoteViewsTest {
         // API 31+ path — must be gated in production; here sdk=34 so it must still be remotable
         views.setViewLayoutWidth(R.id.big_sensor_icon, 40f, TypedValue.COMPLEX_UNIT_DIP)
         views.setViewLayoutHeight(R.id.big_sensor_icon, 40f, TypedValue.COMPLEX_UNIT_DIP)
+
+        // #61 chart deep link (refresh icon shown): whole metric card opens the chart.
+        val chartIntent = Intent(context, MainActivity::class.java).apply {
+            putExtra("box_id", "test_box")
+            putExtra("sensor_id", "sensor_1")
+        }
+        val chartPendingIntent = PendingIntent.getActivity(context, 30001, chartIntent, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        views.setOnClickPendingIntent(R.id.widget_values_container, chartPendingIntent)
+        views.setOnClickPendingIntent(R.id.big_sensor_value, chartPendingIntent)
+        views.setOnClickPendingIntent(R.id.big_sensor_title, chartPendingIntent)
+        views.setOnClickPendingIntent(R.id.big_sensor_icon, chartPendingIntent)
+        views.setOnClickPendingIntent(R.id.widget_refresh_button, chartPendingIntent)
 
         val hostRoot = views.apply(context, null)
         assertNotNull(hostRoot)
@@ -264,5 +287,21 @@ class WidgetRemoteViewsTest {
         assertTrue("fallback string must exist", source.contains("widget_error_tap_reconfigure"))
         // The old 0.51 bug must stay gone
         assertTrue("non-remotable spinner tint must stay removed", !source.contains("setIndeterminateTintList"))
+    }
+
+    @Test
+    fun `widget sensor tap chart deep link is gated on the refresh icon being shown`() {
+        // #61: sensor taps open the chart only while the refresh icon is visible on
+        // the rendered widget; otherwise the values area keeps refreshing so manual
+        // refresh is never lost. Structural guard matching the tests above.
+        val candidates = listOf(
+            File("app/src/main/java/de/nichu42/boxviewer/widget/SenseBoxWidgetProvider.kt"),
+            File("src/main/java/de/nichu42/boxviewer/widget/SenseBoxWidgetProvider.kt")
+        )
+        val source = candidates.firstOrNull { it.exists() }?.readText()
+            ?: error("SenseBoxWidgetProvider.kt not found from test working dir ${File(".").absolutePath}")
+        assertTrue("chart intent must carry the tapped sensor_id", source.contains("putExtra(\"sensor_id\", sensorId)"))
+        assertTrue("chart mode must require the widget setting and a visible refresh icon", source.contains("val tapOpensSensorChart = showRefreshButton && config.openChartOnTap"))
+        assertTrue("fallback must keep values-tap refresh when chart taps are disabled", source.contains("Chart taps disabled"))
     }
 }

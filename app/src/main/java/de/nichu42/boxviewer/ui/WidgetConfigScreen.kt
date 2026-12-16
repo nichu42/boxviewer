@@ -101,6 +101,7 @@ fun WidgetConfigScreen(
     var metricDisplayMode by remember { mutableStateOf("LABEL_VALUE_UNIT") }
     var aqiDisplayMode by remember { mutableStateOf("NUMBER_AND_LABEL") }
     var showRefreshButton by remember { mutableStateOf(true) }
+    var openChartOnTap by remember { mutableStateOf(true) }
     var showConfigButton by remember { mutableStateOf(true) }
     var showBoxName by remember { mutableStateOf(true) }
     var showUpdateTime by remember { mutableStateOf(true) }
@@ -108,6 +109,15 @@ fun WidgetConfigScreen(
     
     var isLoading by remember { mutableStateOf(false) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
+
+    // #61: chart-on-tap can never trigger while the refresh icon is hidden (sensor
+    // taps refresh instead), so force it off — and disable its switch below —
+    // whenever the refresh button is turned off.
+    LaunchedEffect(showRefreshButton) {
+        if (!showRefreshButton) {
+            openChartOnTap = false
+        }
+    }
 
     // Load existing config and user's saved boxes on launch
     LaunchedEffect(Unit) {
@@ -152,6 +162,7 @@ fun WidgetConfigScreen(
                 metricDisplayMode = targetConfig.metricDisplayMode
                 aqiDisplayMode = targetConfig.aqiDisplayMode
                 showRefreshButton = targetConfig.showRefreshButton
+                openChartOnTap = targetConfig.openChartOnTap
                 showConfigButton = targetConfig.showConfigButton
                 showBoxName = targetConfig.showBoxName
                 showUpdateTime = targetConfig.showUpdateTime
@@ -1657,6 +1668,30 @@ fun WidgetConfigScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
+                                    Text(stringResource(R.string.widget_config_open_chart_on_tap), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                    // #61: explain the tap pairing at the point of decision —
+                                    // sensor taps open charts only while the refresh icon is shown.
+                                    Text(
+                                        stringResource(
+                                            if (openChartOnTap) R.string.widget_config_open_chart_on_tap_description
+                                            else R.string.widget_config_open_chart_on_tap_off_description
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = openChartOnTap,
+                                    onCheckedChange = { openChartOnTap = it },
+                                    enabled = showRefreshButton
+                                )
+                            }
+                            HorizontalDivider(color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(stringResource(R.string.widget_config_show_config_button), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                                     Text(stringResource(R.string.widget_config_show_config_button_description), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
@@ -1793,6 +1828,7 @@ fun WidgetConfigScreen(
                                             metricDisplayMode = metricDisplayMode,
                                             aqiDisplayMode = aqiDisplayMode,
                                             showRefreshButton = showRefreshButton,
+                                            openChartOnTap = openChartOnTap,
                                             showConfigButton = showConfigButton,
                                             showBoxName = showBoxName,
                                             showUpdateTime = showUpdateTime,

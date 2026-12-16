@@ -468,6 +468,9 @@ Aktiviere die API-Protokollierung in den Einstellungen."</string>
     <string name="widget_config_section_header_buttons">"WIDGET-KOPFZEILEN-SCHALTFLÄCHEN"</string>
     <string name="widget_config_show_refresh_button">"Aktualisierungs-Schaltfläche anzeigen"</string>
     <string name="widget_config_show_refresh_button_description">"Zeigt ein Synchronisierungs-Symbol zum manuellen Aktualisieren des Widgets an"</string>
+    <string name="widget_config_open_chart_on_tap">"Diagramm nach Tippen auf Sensor öffnen"</string>
+    <string name="widget_config_open_chart_on_tap_description">"Tippen auf einen Sensorwert im Widget öffnet das zugehörige Diagramm. Ist das Aktualisieren-Symbol ausgeblendet, aktualisiert Tippen stattdessen."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"Tippen auf die Werte im Widget aktualisiert es, statt ein Diagramm zu öffnen"</string>
     <string name="widget_config_show_config_button">"Konfigurations-Schaltfläche anzeigen"</string>
     <string name="widget_config_show_config_button_description">"Zeigt ein Zahnrad-Symbol zum Konfigurieren der Widget-Einstellungen an"</string>
     <string name="widget_config_section_refresh_interval">"AKTUALISIERUNGS-ZEITINTERVALL"</string>

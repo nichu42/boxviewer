@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import de.nichu42.boxviewer.data.api.Measurement
 import de.nichu42.boxviewer.data.api.SenseBox
 import de.nichu42.boxviewer.data.db.SenseBoxDatabase
 import de.nichu42.boxviewer.data.db.SensorCacheEntity
@@ -33,6 +34,37 @@ private const val MIN_NEARBY_RESULTS = 5
 private val NEARBY_RADIUS_STEPS_METERS = listOf(
     2_000, 5_000, 10_000, 25_000, 50_000, 100_000, 250_000, 500_000
 )
+
+/** How long a cached sensor history stays fresh (matches the 60s latest-value cache window). */
+internal const val SENSOR_HISTORY_STALE_MS = 60_000L
+
+/**
+ * One sensor's cached chart history plus when it was fetched. [fetchedAtMs]
+ * drives stale-on-re-expand; [lastAttemptAtMs] throttles retries after a
+ * failed refresh (which keeps the old measurements).
+ */
+data class SensorHistoryEntry(
+    val measurements: List<Measurement>,
+    val fetchedAtMs: Long,
+    val lastAttemptAtMs: Long = fetchedAtMs
+)
+
+/**
+ * Whether a (re)fetch should happen now: always when there is no entry or the
+ * caller forces it (manual refresh), otherwise only once the entry is stale
+ * and the last attempt wasn't a recent failure. Never while already loading.
+ */
+internal fun shouldRefreshSensorHistory(
+    entry: SensorHistoryEntry?,
+    nowMs: Long,
+    force: Boolean,
+    isLoading: Boolean
+): Boolean {
+    if (isLoading) return false
+    if (entry == null || force) return true
+    if (nowMs - entry.fetchedAtMs < SENSOR_HISTORY_STALE_MS) return false
+    return nowMs - entry.lastAttemptAtMs >= SENSOR_HISTORY_STALE_MS
+}
 
 class SenseBoxViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -88,16 +120,56 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         _expandedSensorIds.value = if (sensorId in current) current - sensorId else current + sensorId
     }
 
+    /** Expands a sensor without toggling it off — used for widget deep links (#61). */
+    fun expandSensor(sensorId: String) {
+        _expandedSensorIds.value = _expandedSensorIds.value + sensorId
+    }
+
+    /**
+     * Loads a sensor's history when it is missing or stale (>60s old) — so
+     * re-expanding a card refreshes its chart, while a fresh one is a no-op.
+     */
     fun loadSensorHistoryIfNeeded(boxId: String, sensorId: String, limit: Int) {
+        fetchSensorHistory(boxId, sensorId, limit, force = false)
+    }
+
+    /** Manual refresh: force-refetches every currently expanded sensor's chart, in place. */
+    fun refreshExpandedSensorHistories(boxId: String) {
+        _expandedSensorIds.value.forEach { sensorId ->
+            fetchSensorHistory(boxId, sensorId, historyLimit(sensorId), force = true)
+        }
+    }
+
+    private fun historyLimit(sensorId: String): Int =
+        if (sensorId == "virtual_aqi") 150 else 30
+
+    private fun fetchSensorHistory(boxId: String, sensorId: String, limit: Int, force: Boolean) {
         val key = "$boxId/$sensorId"
-        if (_sensorHistoryCache.value.containsKey(key)) return
-        if (_sensorHistoryLoading.value.contains(key)) return
+        val nowMs = System.currentTimeMillis()
+        val isLoading = key in _sensorHistoryLoading.value
+        if (!shouldRefreshSensorHistory(_sensorHistoryCache.value[key], nowMs, force, isLoading)) return
+        // Mark loading synchronously so back-to-back triggers cannot double-fetch.
+        _sensorHistoryLoading.value += key
         viewModelScope.launch {
-            _sensorHistoryLoading.value += key
             try {
                 val measurements = getSensorData(boxId, sensorId, limit).reversed()
-                _sensorHistoryCache.value += (key to measurements)
+                val fetchedAtMs = System.currentTimeMillis()
+                val existing = _sensorHistoryCache.value[key]
+                _sensorHistoryCache.value += key to if (existing != null && existing.measurements == measurements) {
+                    // Identical points: keep the existing list instance so the chart
+                    // (and any scrub selection on it) is not reset for no change.
+                    existing.copy(fetchedAtMs = fetchedAtMs, lastAttemptAtMs = fetchedAtMs)
+                } else {
+                    SensorHistoryEntry(measurements, fetchedAtMs, fetchedAtMs)
+                }
             } catch (e: Exception) {
+                // Keep any existing chart; only advance the attempt time so rapid
+                // collapse/re-expand cycles do not hammer a failing endpoint.
+                _sensorHistoryCache.value[key]?.let { existing ->
+                    _sensorHistoryCache.value += key to existing.copy(
+                        lastAttemptAtMs = System.currentTimeMillis()
+                    )
+                }
                 e.printStackTrace()
             } finally {
                 _sensorHistoryLoading.value -= key
@@ -306,10 +378,10 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
     @androidx.annotation.VisibleForTesting
     var isAutoRefreshEnabled = true
 
-    // Per-box sensor history cache: key = "$boxId/$sensorId" -> measurements list
+    // Per-box sensor history cache: key = "$boxId/$sensorId" -> entry (measurements + fetch time)
     // Survives LazyColumn item disposal and back-and-forth navigation within the same box.
-    private val _sensorHistoryCache = MutableStateFlow<Map<String, List<de.nichu42.boxviewer.data.api.Measurement>>>(emptyMap())
-    val sensorHistoryCache: StateFlow<Map<String, List<de.nichu42.boxviewer.data.api.Measurement>>> = _sensorHistoryCache.asStateFlow()
+    private val _sensorHistoryCache = MutableStateFlow<Map<String, SensorHistoryEntry>>(emptyMap())
+    val sensorHistoryCache: StateFlow<Map<String, SensorHistoryEntry>> = _sensorHistoryCache.asStateFlow()
 
     private val _sensorHistoryLoading = MutableStateFlow<Set<String>>(emptySet())
     val sensorHistoryLoading: StateFlow<Set<String>> = _sensorHistoryLoading.asStateFlow()

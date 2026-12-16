@@ -32,7 +32,7 @@ Find nearby stations, check real-time temperature, air quality, and weather tren
 
 <!-- web:features-start -->
 *   **📊 Your Personal Dashboard**: Save your favorite stations and choose exactly which measurements (Temperature, Humidity, UV, PM2.5, Air Pressure, and more) appear at a glance.
-*   **📱 Customizable Home Widgets**: Put live sensor readings right on your home screen with adaptive Material You colors, adjustable text & icon sizes (up to 200%), compact single-row layouts, color-coded values, and quick reconfiguration on Android 12+.
+*   **📱 Customizable Home Widgets**: Put live sensor readings right on your home screen with adaptive Material You colors, adjustable text & icon sizes (up to 200%), compact single-row layouts, color-coded values, quick reconfiguration on Android 12+, and one-tap jumps from a widget reading straight to its trend chart.
 *   **📈 Interactive Trend Charts**: Expand any sensor to view its recent history, then tap or slide your finger across the graph to inspect exact values and timestamps along the timeline.
 *   **🌬️ Built-in Air Quality Index (AQI)**: Check air quality using six international standards (US EPA, UK DAQI, EU EAQI, Canada AQHI, India, China), including a 12-hour NowCast summary calculated right on your device.
 *   **🔍 Easy Station Discovery**: Find public senseBoxes by name, station ID, city/address search, or your current GPS location, with filters for distance and active stations.

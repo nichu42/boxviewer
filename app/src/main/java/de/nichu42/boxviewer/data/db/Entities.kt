@@ -36,7 +36,10 @@ data class WidgetConfigEntity(
     val showUpdateTime: Boolean = true,
     val useConditionalFormatting: Boolean = true,
     // How AQI (Instant) is displayed in the widget: "NUMBER_AND_LABEL", "NUMBER_ONLY", "LABEL_ONLY"
-    val aqiDisplayMode: String = "NUMBER_AND_LABEL"
+    val aqiDisplayMode: String = "NUMBER_AND_LABEL",
+    // #61: tapping a sensor value in the widget opens its chart (only while the
+    // refresh icon is visible; otherwise taps refresh). Off = taps always refresh.
+    val openChartOnTap: Boolean = true
 )
 
 @Entity(tableName = "sensor_caches")

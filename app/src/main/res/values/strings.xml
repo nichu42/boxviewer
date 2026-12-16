@@ -474,6 +474,9 @@ only"</string>
     <string name="widget_config_section_header_buttons">"WIDGET HEADER BUTTONS"</string>
     <string name="widget_config_show_refresh_button">"Show Refresh Button"</string>
     <string name="widget_config_show_refresh_button_description">"Displays a sync icon to manually refresh on the widget"</string>
+    <string name="widget_config_open_chart_on_tap">"Open Chart on Sensor Tap"</string>
+    <string name="widget_config_open_chart_on_tap_description">"Tapping a sensor in the widget opens its chart. If the refresh icon is hidden, taps refresh instead."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"Tapping the widget\'s readings refreshes it instead of opening a chart"</string>
     <string name="widget_config_show_config_button">"Show Configuration Button"</string>
     <string name="widget_config_show_config_button_description">"Displays a gear icon to configure widget settings"</string>
     <string name="widget_config_section_refresh_interval">"REFRESH SYNC TIME INTERVAL"</string>

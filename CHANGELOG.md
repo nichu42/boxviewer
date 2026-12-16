@@ -8,6 +8,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Added
 - **Tactile Trend Chart Scrubbing**: Sliding your finger across a sensor's trend chart now gives a subtle vibration tick each time you move to a new reading, making it easier to feel your way along the chart (#60).
+- **Widget Sensor Charts**: Tapping a temperature, humidity, or other reading on your home screen widget now opens that sensor's trend chart directly (when the widget's refresh button is shown), and you can turn this off for any widget in its settings if you prefer tapping to refresh instead (#61).
+
+### Changed
+- **Wider Trend Charts**: Sensor trend charts now use more of your screen's width. The labels beside the chart now take up only the space they actually need, giving the chart line itself the room that was previously left empty on the right — particularly noticeable on tablets and other large screens.
+- **Trend Charts That Stay Current**: Expanding a sensor again now loads newer readings when its chart is more than a minute old, and refreshing on the senseBox Details screen (pull down or tap sync) updates any open charts in place instead of collapsing them first. If a refresh fails, the chart you already see stays on screen.
 
 ### Fixed
 - **Trend Charts Disappearing After Switching Apps**: Opening the Android multitasking view and returning to BoxViewer could replace a sensor's trend chart with a single fallback reading. Charts now stay loaded when you switch away and back (#60).

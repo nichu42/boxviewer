@@ -468,6 +468,9 @@ Activez la journalisation API dans les paramètres."</string>
     <string name="widget_config_section_header_buttons">"BOUTONS D'EN-TÊTE DU WIDGET"</string>
     <string name="widget_config_show_refresh_button">"Afficher le bouton de mise à jour"</string>
     <string name="widget_config_show_refresh_button_description">"Affiche une icône de synchronisation pour actualiser manuellement le widget"</string>
+    <string name="widget_config_open_chart_on_tap">"Ouvrir le graphique au toucher d’un capteur"</string>
+    <string name="widget_config_open_chart_on_tap_description">"Toucher un capteur dans le widget ouvre son graphique. Si l’icône d’actualisation est masquée, le toucher actualise à la place."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"Toucher les valeurs du widget l’actualise au lieu d’ouvrir un graphique"</string>
     <string name="widget_config_show_config_button">"Afficher le bouton de configuration"</string>
     <string name="widget_config_show_config_button_description">"Affiche une icône de roue dentée pour configurer les paramètres du widget"</string>
     <string name="widget_config_section_refresh_interval">"INTERVALLE DE MISE À JOUR"</string>

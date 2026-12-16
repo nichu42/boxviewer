@@ -468,6 +468,9 @@ Activa el registro de API en la configuración."</string>
     <string name="widget_config_section_header_buttons">"BOTONES DE ENCABEZADO DEL WIDGET"</string>
     <string name="widget_config_show_refresh_button">"Mostrar botón de actualización"</string>
     <string name="widget_config_show_refresh_button_description">"Muestra un icono de sincronización para actualizar manualmente el widget"</string>
+    <string name="widget_config_open_chart_on_tap">"Abrir gráfico al tocar un sensor"</string>
+    <string name="widget_config_open_chart_on_tap_description">"Tocar un sensor en el widget abre su gráfico. Si el icono de actualización está oculto, el toque actualiza en su lugar."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"Tocar las lecturas del widget lo actualiza en lugar de abrir un gráfico"</string>
     <string name="widget_config_show_config_button">"Mostrar botón de configuración"</string>
     <string name="widget_config_show_config_button_description">"Muestra un icono de rueda dentada para configurar los ajustes del widget"</string>
     <string name="widget_config_section_refresh_interval">"INTERVALO DE TIEMPO DE ACTUALIZACIÓN"</string>

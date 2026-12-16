@@ -468,6 +468,9 @@ Zapněte protokolování API v nastavení."</string>
     <string name="widget_config_section_header_buttons">"TLAČÍTKA ZÁHLAVÍ WIDGETU"</string>
     <string name="widget_config_show_refresh_button">"Zobrazit tlačítko aktualizace"</string>
     <string name="widget_config_show_refresh_button_description">"Zobrazí ikonu synchronizace pro ruční aktualizaci widgetu"</string>
+    <string name="widget_config_open_chart_on_tap">"Po klepnutí na senzor otevřít graf"</string>
+    <string name="widget_config_open_chart_on_tap_description">"Klepnutí na senzor ve widgetu otevře jeho graf. Pokud je ikona obnovení skrytá, klepnutí místo toho obnoví."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"Klepnutí na hodnoty widgetu ho obnoví místo otevření grafu"</string>
     <string name="widget_config_show_config_button">"Zobrazit tlačítko konfigurovat"</string>
     <string name="widget_config_show_config_button_description">"Zobrazí ikonu ozubeného kola pro konfiguraci nastavení widgetu"</string>
     <string name="widget_config_section_refresh_interval">"ČASOVÝ INTERVAL AKTUALIZACE"</string>

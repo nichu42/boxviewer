@@ -468,6 +468,9 @@ Schakel API-logging in de instellingen in."</string>
     <string name="widget_config_section_header_buttons">"WIDGET-KOPTEKST-KNOPPEN"</string>
     <string name="widget_config_show_refresh_button">"Toon vernieuw-knop"</string>
     <string name="widget_config_show_refresh_button_description">"Toont een synchronisatie-icoon om de widget handmatig te vernieuwen"</string>
+    <string name="widget_config_open_chart_on_tap">"Grafiek openen bij tikken op sensor"</string>
+    <string name="widget_config_open_chart_on_tap_description">"Tikken op een sensor in de widget opent de grafiek. Als het vernieuwpictogram verborgen is, vernieuwt tikken in plaats daarvan."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"Tikken op de waarden van de widget vernieuwt deze in plaats van een grafiek te openen"</string>
     <string name="widget_config_show_config_button">"Toon configuratie-knop"</string>
     <string name="widget_config_show_config_button_description">"Toont een tandwiel-icoon om de widget-instellingen te configureren"</string>
     <string name="widget_config_section_refresh_interval">"VERNIEUWINGSINTERVAL"</string>

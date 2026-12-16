@@ -32,10 +32,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import de.nichu42.boxviewer.ui.AboutScreen
 import de.nichu42.boxviewer.ui.SettingsScreen
 import de.nichu42.boxviewer.ui.ApiLogViewerScreen
@@ -58,6 +60,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 class MainActivity : AppCompatActivity() {
     
     private val pendingBoxIdFromWidget = MutableStateFlow<String?>(null)
+    private val pendingSensorIdFromWidget = MutableStateFlow<String?>(null)
     private val pendingAddBoxId = MutableStateFlow<String?>(null)
 
     private val viewModel: SenseBoxViewModel by viewModels {
@@ -77,6 +80,7 @@ class MainActivity : AppCompatActivity() {
         ApiLogger.init(applicationContext)
 
         pendingBoxIdFromWidget.value = intent?.getStringExtra("box_id")
+        pendingSensorIdFromWidget.value = intent?.getStringExtra("sensor_id")?.takeIf { it.isNotEmpty() }
 
         parseDeepLinkUri(intent)?.let { boxId ->
             pendingAddBoxId.value = boxId
@@ -158,13 +162,23 @@ class MainActivity : AppCompatActivity() {
 
                         val navController = rememberNavController()
                         val boxIdFromWidget by pendingBoxIdFromWidget.collectAsState()
+                        val sensorIdFromWidget by pendingSensorIdFromWidget.collectAsState()
 
-                        LaunchedEffect(boxIdFromWidget) {
+                        LaunchedEffect(boxIdFromWidget, sensorIdFromWidget) {
                             if (!boxIdFromWidget.isNullOrEmpty()) {
-                                navController.navigate("detail/$boxIdFromWidget")
+                                // Sensor taps from the widget (#61) carry sensor_id so the
+                                // detail screen can expand + scroll to that sensor's chart.
+                                val route = if (!sensorIdFromWidget.isNullOrEmpty()) {
+                                    "detail/$boxIdFromWidget?sensorId=$sensorIdFromWidget"
+                                } else {
+                                    "detail/$boxIdFromWidget"
+                                }
+                                navController.navigate(route)
                                 // Reset the state to prevent infinite loop or re-navigation on recomposition
                                 pendingBoxIdFromWidget.value = null
+                                pendingSensorIdFromWidget.value = null
                                 intent?.removeExtra("box_id")
+                                intent?.removeExtra("sensor_id")
                             }
                         }
 
@@ -187,7 +201,7 @@ class MainActivity : AppCompatActivity() {
 
                             // Map every route (including sub-screens) to its parent tab
                             val activeTab = when (currentRoute) {
-                                "dashboard", "detail/{boxId}", "add/{boxId}" -> "dashboard"
+                                "dashboard", "detail/{boxId}", "detail/{boxId}?sensorId={sensorId}", "add/{boxId}" -> "dashboard"
                                 "discovery" -> "discovery"
                                 "settings", "aqi_info", "api_log_viewer" -> "settings"
                                 "about", "license", "third_party_licenses" -> "about"
@@ -366,10 +380,23 @@ class MainActivity : AppCompatActivity() {
                                     }
                                 )
                             }
-                            composable("detail/{boxId}") { backStackEntry ->
+                            composable(
+                                route = "detail/{boxId}?sensorId={sensorId}",
+                                arguments = listOf(
+                                    navArgument("boxId") { type = NavType.StringType },
+                                    navArgument("sensorId") {
+                                        type = NavType.StringType
+                                        nullable = true
+                                        defaultValue = null
+                                    }
+                                )
+                            ) { backStackEntry ->
                                 val boxId = backStackEntry.arguments?.getString("boxId") ?: ""
+                                val sensorId = backStackEntry.arguments?.getString("sensorId")
+                                    ?.takeIf { it.isNotEmpty() }
                                 BoxDetailScreen(
                                     boxId = boxId,
+                                    targetSensorId = sensorId,
                                     viewModel = viewModel,
                                     onBack = { navController.popBackStack() },
                                     onNavigateToDashboardWithConfig = { boxIdVal ->
@@ -442,6 +469,7 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         pendingBoxIdFromWidget.value = intent.getStringExtra("box_id")
+        pendingSensorIdFromWidget.value = intent.getStringExtra("sensor_id")?.takeIf { it.isNotEmpty() }
         parseDeepLinkUri(intent)?.let { boxId ->
             pendingAddBoxId.value = boxId
         }

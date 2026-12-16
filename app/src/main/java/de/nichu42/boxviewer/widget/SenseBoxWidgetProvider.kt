@@ -580,12 +580,17 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
             // Split dynamic config sensor elements
             val selectedIdsList = config.sensorIdsString.split(",").filter { it.isNotEmpty() }
 
+            // Sensors currently rendered, in display order — used for per-value
+            // chart deep-link click intents below (#61).
+            var visibleSensors: List<WidgetSensorDisplay> = emptyList()
+
             if (actualIsMetricMode) {
                 val targetSensor = if (selectedIdsList.isNotEmpty()) {
                     displaySensors.find { it.sensorId == selectedIdsList.first() } ?: displaySensors.firstOrNull()
                 } else {
                     displaySensors.firstOrNull()
                 }
+                visibleSensors = listOfNotNull(targetSensor)
 
                 val metricValueSize = if (isCompactMetric) 20f else 26f
                 val metricTitleSize = if (isCompactMetric) 9f else 11f
@@ -685,6 +690,7 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                 } else {
                     displaySensors.take(maxRows)
                 }
+                visibleSensors = listToDisplay
 
                 val titles = listOf(
                     R.id.sensor_title_1, R.id.sensor_title_2, R.id.sensor_title_3,
@@ -810,8 +816,79 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_refresh_button, pendingRefreshIntent)
-            // Tapping on the values block also triggers auto-refresh
-            views.setOnClickPendingIntent(R.id.widget_values_container, pendingRefreshIntent)
+
+            // #61: when chart-on-tap is enabled in the widget settings AND the refresh
+            // icon is visible on the rendered widget, tapping a sensor value opens
+            // that sensor's chart (the icon remains the manual refresh). Otherwise
+            // (toggle off, icon hidden in config, or widget too narrow to show it),
+            // tapping the values area refreshes so a manual refresh is always reachable.
+            // showRefreshButton is the *resolved* visibility (config + widget width),
+            // computed before the loading-spinner swap, so tap behaviour does not
+            // flip while a refresh is running.
+            val tapOpensSensorChart = showRefreshButton && config.openChartOnTap
+            if (tapOpensSensorChart) {
+                // Distinct request code per row: PendingIntent identity ignores extras,
+                // so reusing one code would collapse every row onto the last sensor.
+                fun sensorChartPendingIntent(sensorId: String, requestCodeOffset: Int): PendingIntent {
+                    val chartIntent = Intent(context, MainActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        putExtra("box_id", config.boxId)
+                        putExtra("sensor_id", sensorId)
+                    }
+                    return PendingIntent.getActivity(
+                        context,
+                        config.widgetId + 30000 + requestCodeOffset,
+                        chartIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                }
+                if (actualIsMetricMode) {
+                    val target = visibleSensors.firstOrNull()
+                    val metricIntent = if (target != null && target.sensorId.isNotEmpty()) {
+                        sensorChartPendingIntent(target.sensorId, 0)
+                    } else {
+                        pendingAppIntent
+                    }
+                    views.setOnClickPendingIntent(R.id.widget_values_container, metricIntent)
+                    views.setOnClickPendingIntent(R.id.big_sensor_value, metricIntent)
+                    views.setOnClickPendingIntent(R.id.big_sensor_title, metricIntent)
+                    views.setOnClickPendingIntent(R.id.big_sensor_icon, metricIntent)
+                } else {
+                    val rowsForClicks = listOf(
+                        R.id.row_1, R.id.row_2, R.id.row_3,
+                        R.id.row_4, R.id.row_5, R.id.row_6
+                    )
+                    val valuesForClicks = listOf(
+                        R.id.sensor_value_1, R.id.sensor_value_2, R.id.sensor_value_3,
+                        R.id.sensor_value_4, R.id.sensor_value_5, R.id.sensor_value_6
+                    )
+                    val titlesForClicks = listOf(
+                        R.id.sensor_title_1, R.id.sensor_title_2, R.id.sensor_title_3,
+                        R.id.sensor_title_4, R.id.sensor_title_5, R.id.sensor_title_6
+                    )
+                    val iconsForClicks = listOf(
+                        R.id.sensor_icon_1, R.id.sensor_icon_2, R.id.sensor_icon_3,
+                        R.id.sensor_icon_4, R.id.sensor_icon_5, R.id.sensor_icon_6
+                    )
+                    visibleSensors.forEachIndexed { index, sensor ->
+                        if (sensor.sensorId.isNotEmpty() && index < rowsForClicks.size) {
+                            val chartIntent = sensorChartPendingIntent(sensor.sensorId, index)
+                            // Same PendingIntent on the row and its children: some
+                            // launchers do not bubble child taps to the row listener.
+                            views.setOnClickPendingIntent(rowsForClicks[index], chartIntent)
+                            views.setOnClickPendingIntent(valuesForClicks[index], chartIntent)
+                            views.setOnClickPendingIntent(titlesForClicks[index], chartIntent)
+                            views.setOnClickPendingIntent(iconsForClicks[index], chartIntent)
+                        }
+                    }
+                    // No container intent in chart mode: the small gaps/padding around
+                    // the rows deliberately do nothing; the ↻ icon is the refresh path.
+                }
+            } else {
+                // Chart taps disabled (toggle off, or no visible refresh icon) —
+                // tapping the values block refreshes.
+                views.setOnClickPendingIntent(R.id.widget_values_container, pendingRefreshIntent)
+            }
 
             return views
         }

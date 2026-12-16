@@ -468,6 +468,9 @@ Włącz rejestrowanie API w ustawieniach."</string>
     <string name="widget_config_section_header_buttons">"PRZYCISKI NAGŁÓWKA WIDGETU"</string>
     <string name="widget_config_show_refresh_button">"Pokaż przycisk aktualizacji"</string>
     <string name="widget_config_show_refresh_button_description">"Wyświetla ikonę synchronizacji do ręcznego odświeżania widgetu"</string>
+    <string name="widget_config_open_chart_on_tap">"Otwieranie wykresu po stuknięciu czujnika"</string>
+    <string name="widget_config_open_chart_on_tap_description">"Stuknięcie czujnika w widżecie otwiera jego wykres. Jeśli ikona odświeżania jest ukryta, stuknięcie odświeża zamiast tego."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"Stuknięcie wartości w widżecie odświeża go zamiast otwierać wykres"</string>
     <string name="widget_config_show_config_button">"Pokaż przycisk konfiguracji"</string>
     <string name="widget_config_show_config_button_description">"Wyświetla ikonę koła zębatego do konfigurowania ustawień widgetu"</string>
     <string name="widget_config_section_refresh_interval">"INTERWAŁ CZASOWY AKTUALIZACJI"</string>

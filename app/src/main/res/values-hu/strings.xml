@@ -467,6 +467,9 @@
     <string name="widget_config_section_header_buttons">"WIDGET FEJLÉC GOMBOK"</string>
     <string name="widget_config_show_refresh_button">"Frissítés gomb megjelenítése"</string>
     <string name="widget_config_show_refresh_button_description">"Szinkronizálási ikont jelenít meg a widget kézi frissítéséhez"</string>
+    <string name="widget_config_open_chart_on_tap">"Grafikon megnyitása érzékelő koppintásakor"</string>
+    <string name="widget_config_open_chart_on_tap_description">"A widgetben egy érzékelőre koppintva megnyílik a grafikonja. Ha a frissítés ikon rejtett, a koppintás helyette frissít."</string>
+    <string name="widget_config_open_chart_on_tap_off_description">"A widget értékeire koppintva frissül, ahelyett hogy grafikont nyitna meg"</string>
     <string name="widget_config_show_config_button">"Konfiguráció gomb megjelenítése"</string>
     <string name="widget_config_show_config_button_description">"Fogaskerék ikont jelenít meg a widget beállításainak konfigurálásához"</string>
     <string name="widget_config_section_refresh_interval">"FRISSÍTÉSI IDŐKÖZ"</string>

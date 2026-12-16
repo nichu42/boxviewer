@@ -9,6 +9,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -17,8 +18,10 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLocale
 import kotlin.time.Duration.Companion.seconds
 import androidx.compose.ui.Modifier
@@ -61,6 +64,7 @@ import kotlin.math.roundToInt
 @Composable
 fun BoxDetailScreen(
     boxId: String,
+    targetSensorId: String? = null,
     viewModel: SenseBoxViewModel,
     onBack: () -> Unit,
     onNavigateToDashboardWithConfig: (String) -> Unit = {}
@@ -81,6 +85,7 @@ fun BoxDetailScreen(
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val errorMessage by viewModel.errorMessage.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val detailListState = rememberLazyListState()
 
     var resolvedLocation by remember { mutableStateOf("") }
     val latitude = selectedBox?.currentLocation?.latitude
@@ -119,7 +124,10 @@ fun BoxDetailScreen(
                 actions = {
                     selectedBox?.let { box ->
                         IconButton(
-                            onClick = { viewModel.selectBox(box.id) },
+                            onClick = {
+                                viewModel.selectBox(box.id, force = true)
+                                viewModel.refreshExpandedSensorHistories(box.id)
+                            },
                             modifier = Modifier.testTag("sync_box_button")
                         ) {
                             Icon(
@@ -165,8 +173,10 @@ fun BoxDetailScreen(
         PullToRefreshBox(
             isRefreshing = isLoading && selectedBox != null,
             onRefresh = {
-                viewModel.clearDetailScreenCache()
+                // Refresh latest values and expanded charts in place — no cache
+                // clear, so expanded cards and their charts stay where they are.
                 viewModel.selectBox(boxId, force = true)
+                viewModel.refreshExpandedSensorHistories(boxId)
             },
             modifier = Modifier
                 .fillMaxSize()
@@ -204,7 +214,35 @@ fun BoxDetailScreen(
                                 )
                             }
                         }
+                        // Canonical sort: Temperature → Humidity → PM10 → PM2.5 → AQI → Pressure → Wind → other.
+                        // Hoisted out of the LazyColumn so a widget deep link (#61) can
+                        // compute the target sensor's index before the list is built.
+                        val sensorList = remember(box, virtualAqiSensor) {
+                            ((box.sensors?.filter { !it.id.isNullOrEmpty() } ?: emptyList()) +
+                                listOfNotNull(virtualAqiSensor))
+                                .sortedWith(compareBy({ SensorSortKey.of(it.title) }, { it.title }))
+                        }
+                        // Widget sensor tap (#61): expand the tapped sensor (its card then
+                        // loads the history/chart) and scroll it into view, once per target.
+                        var hasHandledTargetSensor by remember(box.id, targetSensorId) {
+                            mutableStateOf(false)
+                        }
+                        LaunchedEffect(box.id, targetSensorId, sensorList) {
+                            val targetId = targetSensorId
+                            if (!hasHandledTargetSensor && !targetId.isNullOrEmpty()) {
+                                val targetIndex = sensorList.indexOfFirst { it.id == targetId }
+                                if (targetIndex >= 0) {
+                                    hasHandledTargetSensor = true
+                                    viewModel.expandSensor(targetId)
+                                    // LazyColumn layout: header item, [favourite CTA item],
+                                    // location card, sensors header item, then the sensors.
+                                    val sensorsStartIndex = if (isFavorite) 3 else 4
+                                    detailListState.animateScrollToItem(sensorsStartIndex + targetIndex)
+                                }
+                            }
+                        }
                         LazyColumn(
+                            state = detailListState,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .testTag("detail_scroll_view"),
@@ -520,11 +558,7 @@ fun BoxDetailScreen(
                                 )
                             }
 
-                            // 4. SENSORS DETAIL CARDS
-                            // Canonical sort: Temperature → Humidity → PM10 → PM2.5 → AQI → Pressure → Wind → other
-                            val sensorList = ((box.sensors?.filter { !it.id.isNullOrEmpty() } ?: emptyList()) +
-                                listOfNotNull(virtualAqiSensor))
-                                .sortedWith(compareBy({ SensorSortKey.of(it.title) }, { it.title }))
+                            // 4. SENSORS DETAIL CARDS (sensorList hoisted above the LazyColumn)
                             if (sensorList.isEmpty()) {
                                 item {
                                     Box(
@@ -541,7 +575,7 @@ fun BoxDetailScreen(
                                     }
                                 }
                             } else {
-                                items(sensorList) { sensor ->
+                                items(sensorList, key = { sensor -> sensor.id ?: sensor.title }) { sensor ->
                                     SensorCard(sensor = sensor, boxId = box.id, viewModel = viewModel)
                                 }
                             }
@@ -628,17 +662,21 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
     val historyCache by viewModel.sensorHistoryCache.collectAsStateWithLifecycle()
     val historyLoadingIds by viewModel.sensorHistoryLoading.collectAsStateWithLifecycle()
     val histCacheKey = "$boxId/${sensor.id}"
-    val historicalMeasurements = historyCache[histCacheKey]
+    val historyEntry = historyCache[histCacheKey]
+    val historicalMeasurements = historyEntry?.measurements
     val isLoadingHistory = histCacheKey in historyLoadingIds
-    // If loading fails, historicalMeasurements remains null, prompting fallback to the last single measurement
+    // A refresh with an existing entry keeps showing the old chart; the spinner
+    // is only for the initial load. If loading fails with no entry at all,
+    // historicalMeasurements stays null, prompting the single-measurement fallback below.
 
 
-    // Trigger history load when card is first expanded (idempotent: no-ops if already loaded/loading).
-    // Keyed on cache-miss too, so a cache clear underneath an expanded card reloads
-    // instead of sticking on the fallback chart (#60). A failed load leaves the key
-    // unchanged, so this cannot retry-loop; collapse/re-expand retries manually.
-    LaunchedEffect(isExpanded, historicalMeasurements == null) {
-        if (isExpanded && historicalMeasurements == null) {
+    // Trigger history load when the card is expanded and its history is missing
+    // or stale — so re-expanding after a while refetches, a fresh chart no-ops.
+    // Keyed on the fetch time too, so a cache clear underneath an expanded card
+    // reloads instead of sticking on the fallback chart (#60). A failed load
+    // leaves the fetch time unchanged, so this cannot retry-loop.
+    LaunchedEffect(isExpanded, historyEntry?.fetchedAtMs) {
+        if (isExpanded) {
             val sensorId = sensor.id ?: return@LaunchedEffect
             val limit = if (sensorId == "virtual_aqi") 150 else 30
             viewModel.loadSensorHistoryIfNeeded(boxId, sensorId, limit)
@@ -740,7 +778,10 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant, thickness = 0.5.dp)
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    val labelText = if (isLoadingHistory) {
+                    // Spinner/label only warn while there is no chart to show yet;
+                    // a background refresh of an existing chart stays invisible.
+                    val showHistorySpinner = isLoadingHistory && historicalMeasurements == null
+                    val labelText = if (showHistorySpinner) {
                         stringResource(R.string.sensor_history_fetching)
                     } else if (historicalMeasurements == null) {
                         stringResource(R.string.sensor_history_fallback)
@@ -753,7 +794,7 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
                     )
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    if (isLoadingHistory) {
+                    if (showHistorySpinner) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1023,6 +1064,15 @@ fun SparklineWithScales(
     val surfaceColor = MaterialTheme.colorScheme.surface
     val selectedPoint = selectedIndex?.let { pointsData.getOrNull(it) }
 
+    // Width the Y-axis labels actually occupy. The label column below is
+    // unweighted, so it sizes to its widest label instead of taking a fixed
+    // share of the row — the canvas gets every dp the labels don't need, on
+    // phones and tablets alike. The X-axis row reuses the measured width
+    // (plus this gap) so its end label aligns with the canvas's right edge.
+    val chartLabelGap = 8.dp
+    var yAxisWidth by remember { mutableStateOf(0.dp) }
+    val density = LocalDensity.current
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -1066,10 +1116,10 @@ fun SparklineWithScales(
                 .height(95.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Chart Area occupies 80% of width, Y-Axis labels take 20%
+            // Chart takes all the width the Y-axis labels don't need
             Canvas(
                 modifier = Modifier
-                    .weight(0.8f)
+                    .weight(1f)
                     .fillMaxHeight()
                     .testTag("sparkline_canvas")
                     .pointerInput(pointsData) {
@@ -1212,13 +1262,16 @@ fun SparklineWithScales(
                 }
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
+            Spacer(modifier = Modifier.width(chartLabelGap))
 
-            // Y-Axis Labels
+            // Y-Axis Labels — unweighted, so the column is only as wide as
+            // its widest label; its measured width feeds the X-axis row below.
             Column(
                 modifier = Modifier
-                    .weight(0.2f)
                     .fillMaxHeight()
+                    .onSizeChanged { size ->
+                        yAxisWidth = with(density) { size.width.toDp() }
+                    }
                     .padding(vertical = 4.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.Start
@@ -1254,7 +1307,7 @@ fun SparklineWithScales(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(end = 45.dp), // compensate for the offset Y column space
+                .padding(end = yAxisWidth + chartLabelGap), // end at the canvas's right edge, not the labels'
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
