@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- **Tactile Trend Chart Scrubbing**: Sliding your finger across a sensor's trend chart now gives a subtle vibration tick each time you move to a new reading, making it easier to feel your way along the chart (#60).
+
+### Fixed
+- **Trend Charts Disappearing After Switching Apps**: Opening the Android multitasking view and returning to BoxViewer could replace a sensor's trend chart with a single fallback reading. Charts now stay loaded when you switch away and back (#60).
+
 ## [0.70] - 2026-12-15
 
 ### Added

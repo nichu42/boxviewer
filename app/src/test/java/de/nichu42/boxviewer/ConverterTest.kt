@@ -288,4 +288,15 @@ class ConverterTest {
         assertEquals(4, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(100f, 100f, 5))
         assertEquals(4, de.nichu42.boxviewer.ui.sparklineIndexForTouchX(150f, 100f, 5))
     }
+
+    @Test
+    fun testShouldTickOnChartSelection() {
+        // First selection and moving to a new point tick.
+        org.junit.Assert.assertTrue(de.nichu42.boxviewer.ui.shouldTickOnChartSelection(null, 0))
+        org.junit.Assert.assertTrue(de.nichu42.boxviewer.ui.shouldTickOnChartSelection(0, 1))
+        // Staying on the same point or deselecting does not tick.
+        org.junit.Assert.assertFalse(de.nichu42.boxviewer.ui.shouldTickOnChartSelection(1, 1))
+        org.junit.Assert.assertFalse(de.nichu42.boxviewer.ui.shouldTickOnChartSelection(1, null))
+        org.junit.Assert.assertFalse(de.nichu42.boxviewer.ui.shouldTickOnChartSelection(null, null))
+    }
 }

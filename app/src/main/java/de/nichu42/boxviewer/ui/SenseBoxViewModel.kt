@@ -149,14 +149,17 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     init {
         // Register in-memory caches for OS memory pressure callbacks (Play Feb 2027 Anon RSS/Bitmap thresholds).
+        // Sensor history is deliberately NOT cleared here: the lists are tiny (30-150
+        // measurements per sensor), and clearing them while a sensor card is expanded
+        // left the trend chart stuck on the single-point fallback with no reload
+        // trigger (#60). History is cleared on box switch, pull-to-refresh, and
+        // onCleared() instead.
         de.nichu42.boxviewer.util.MemoryTrimmer.register {
             boxLastUpdatedCache.clear()
             boxLastUpdatedTextCache.clear()
             boxAddressCache.clear()
             boxFullAddressCache.clear()
             _boxLocations.value = emptyMap()
-            _sensorHistoryCache.value = emptyMap()
-            _sensorHistoryLoading.value = emptySet()
         }
 
         val prefs = getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
