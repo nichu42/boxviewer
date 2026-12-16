@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.80] - 2026-12-16
+
 ### Added
 - **Tactile Trend Chart Scrubbing**: Sliding your finger across a sensor's trend chart now gives a subtle vibration tick each time you move to a new reading, making it easier to feel your way along the chart (can be turned off in Settings) (#60).
 - **Widget Sensor Charts**: Tapping a temperature, humidity, or other reading on your home screen widget now opens that sensor's trend chart directly (when the widget's refresh button is shown), and you can turn this off for any widget in its settings if you prefer tapping to refresh instead (#61).
@@ -233,7 +235,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - First prerelease of BoxViewer with station bookmarking, live sensor lists, station discovery, and home screen widgets.
 
-[Unreleased]: https://github.com/nichu42/boxviewer/compare/v0.70...HEAD
+[Unreleased]: https://github.com/nichu42/boxviewer/compare/v0.80...HEAD
+[0.80]: https://github.com/nichu42/boxviewer/compare/v0.70...v0.80
 [0.70]: https://github.com/nichu42/boxviewer/compare/v0.61...v0.70
 [0.61]: https://github.com/nichu42/boxviewer/compare/v0.60...v0.61
 [0.60]: https://github.com/nichu42/boxviewer/compare/v0.58...v0.60
