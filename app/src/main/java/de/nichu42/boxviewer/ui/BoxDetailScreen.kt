@@ -17,8 +17,10 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
 import kotlin.time.Duration.Companion.seconds
 import androidx.compose.ui.Modifier
@@ -627,9 +629,12 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
     // If loading fails, historicalMeasurements remains null, prompting fallback to the last single measurement
 
 
-    // Trigger history load when card is first expanded (idempotent: no-ops if already loaded/loading)
-    LaunchedEffect(isExpanded) {
-        if (isExpanded) {
+    // Trigger history load when card is first expanded (idempotent: no-ops if already loaded/loading).
+    // Keyed on cache-miss too, so a cache clear underneath an expanded card reloads
+    // instead of sticking on the fallback chart (#60). A failed load leaves the key
+    // unchanged, so this cannot retry-loop; collapse/re-expand retries manually.
+    LaunchedEffect(isExpanded, historicalMeasurements == null) {
+        if (isExpanded && historicalMeasurements == null) {
             val sensorId = sensor.id ?: return@LaunchedEffect
             val limit = if (sensorId == "virtual_aqi") 150 else 30
             viewModel.loadSensorHistoryIfNeeded(boxId, sensorId, limit)
@@ -908,6 +913,10 @@ internal fun sparklineIndexForTouchX(touchX: Float, width: Float, count: Int): I
     return (fraction * (count - 1)).roundToInt().coerceIn(0, count - 1)
 }
 
+/** Haptic tick only when scrubbing moves to a new point (not on deselect, not on re-tap of the same point). */
+internal fun shouldTickOnChartSelection(previous: Int?, next: Int?): Boolean =
+    next != null && previous != next
+
 /**
  * Beautiful, fully formatted visual chart with scales, grid dashed markings,
  * and interactive touch/scrub inspection.
@@ -944,6 +953,13 @@ fun SparklineWithScales(
     }
 
     var selectedIndex by remember(pointsData) { mutableStateOf<Int?>(null) }
+    val hapticFeedback = LocalHapticFeedback.current
+    fun selectPoint(index: Int?) {
+        if (shouldTickOnChartSelection(selectedIndex, index)) {
+            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+        selectedIndex = index
+    }
 
     val maxVal = pointsData.maxOf { it.value }
     val minVal = pointsData.minOf { it.value }
@@ -1021,17 +1037,17 @@ fun SparklineWithScales(
                     .pointerInput(pointsData) {
                         detectTapGestures { offset ->
                             val idx = sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size)
-                            selectedIndex = if (selectedIndex == idx) null else idx
+                            selectPoint(if (selectedIndex == idx) null else idx)
                         }
                     }
                     .pointerInput(pointsData) {
                         detectHorizontalDragGestures(
                             onDragStart = { offset ->
-                                selectedIndex = sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size)
+                                selectPoint(sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size))
                             },
                             onHorizontalDrag = { change, _ ->
                                 change.consume()
-                                selectedIndex = sparklineIndexForTouchX(change.position.x, size.width.toFloat(), pointsData.size)
+                                selectPoint(sparklineIndexForTouchX(change.position.x, size.width.toFloat(), pointsData.size))
                             }
                         )
                     }
