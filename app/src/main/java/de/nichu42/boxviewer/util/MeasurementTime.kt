@@ -33,6 +33,28 @@ object MeasurementTime {
         "yyyy-MM-dd'T'HH:mm:ss"
     )
 
+    private val UTC: TimeZone = TimeZone.getTimeZone("UTC")
+    private val FRACTIONAL_SECONDS_REGEX = Regex("(\\.\\d{3})\\d+")
+
+    private val PARSE_FORMATS: ThreadLocal<List<SimpleDateFormat>> =
+        object : ThreadLocal<List<SimpleDateFormat>>() {
+            override fun initialValue(): List<SimpleDateFormat> =
+                PARSE_PATTERNS.map { pattern ->
+                    SimpleDateFormat(pattern, Locale.US).apply {
+                        timeZone = UTC
+                        isLenient = false
+                    }
+                }
+        }
+
+    private val ISO_UTC_FORMAT: ThreadLocal<SimpleDateFormat> =
+        object : ThreadLocal<SimpleDateFormat>() {
+            override fun initialValue(): SimpleDateFormat =
+                SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
+                    timeZone = UTC
+                }
+        }
+
     /** Parses an API timestamp to epoch millis, or null when unrecognised. */
     fun parseToEpochMs(raw: String?): Long? {
         val value = raw?.trim().orEmpty()
@@ -41,15 +63,14 @@ object MeasurementTime {
         // parsing can silently drop fractional seconds on offset formats.)
         // Normalise fractional seconds longer than 3 digits (SimpleDateFormat SSS
         // misreads longer fractions), then try every known shape strictly.
-        val candidates = listOf(value, value.replace(Regex("(\\.\\d{3})\\d+"), "$1"))
-        val utc = TimeZone.getTimeZone("UTC")
-        for (candidate in candidates) {
-            for (pattern in PARSE_PATTERNS) {
-                val format = SimpleDateFormat(pattern, Locale.US).apply {
-                    timeZone = utc
-                    isLenient = false
-                }
-                val pos = ParsePosition(0)
+        val formats = PARSE_FORMATS.get()!!
+        val normalized = FRACTIONAL_SECONDS_REGEX.replace(value, "$1")
+        val pos = ParsePosition(0)
+        for (i in 0 until if (normalized == value) 1 else 2) {
+            val candidate = if (i == 0) value else normalized
+            for (format in formats) {
+                pos.index = 0
+                pos.errorIndex = -1
                 val date = format.parse(candidate, pos)
                 if (date != null && pos.index == candidate.length) return date.time
             }
@@ -58,12 +79,8 @@ object MeasurementTime {
     }
 
     /** Formats epoch millis as the ISO-8601 UTC shape the bulk endpoint expects. */
-    fun formatIsoUtc(epochMs: Long): String {
-        val format = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply {
-            timeZone = TimeZone.getTimeZone("UTC")
-        }
-        return format.format(Date(epochMs))
-    }
+    fun formatIsoUtc(epochMs: Long): String =
+        ISO_UTC_FORMAT.get()!!.format(Date(epochMs))
 
     /** Start (local midnight) of the calendar day containing [epochMs] in [zone]. */
     fun startOfDayMs(epochMs: Long, zone: TimeZone): Long {

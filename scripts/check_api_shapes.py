@@ -41,23 +41,14 @@ class TransientError(Exception):
     """The service didn't answer properly (down/flaky) — skip, don't alert."""
 
 
-def get(url: str):
-    """GET + JSON decode with retries.
-
-    Raises TransientError when the service is unreachable, rate-limiting,
-    erroring, or returning undecodable bodies. Raises ValueError when the
-    server answered with a client error — an endpoint that vanished is drift.
-    """
+def get_text(url: str) -> str:
+    """GET raw UTF-8 text with retries."""
     last: Exception | None = None
     for attempt in range(len(RETRY_DELAYS) + 1):
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA})
             with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
-                body = resp.read().decode()
-            try:
-                return json.loads(body)
-            except json.JSONDecodeError as e:
-                raise TransientError(f"undecodable body from {url}: {e}") from e
+                return resp.read().decode()
         except urllib.error.HTTPError as e:
             if e.code == 429 or 500 <= e.code < 600:
                 last = TransientError(f"HTTP {e.code} from {url}")
@@ -70,8 +61,26 @@ def get(url: str):
     raise last  # type: ignore[misc]
 
 
+def get(url: str):
+    """GET + JSON decode with retries.
+
+    Raises TransientError when the service is unreachable, rate-limiting,
+    erroring, or returning undecodable bodies. Raises ValueError when the
+    server answered with a client error — an endpoint that vanished is drift.
+    """
+    body = get_text(url)
+    try:
+        return json.loads(body)
+    except json.JSONDecodeError as e:
+        raise TransientError(f"undecodable body from {url}: {e}") from e
+
+
 def get_osm(path: str):
     return get(BASE + path)
+
+
+def get_osm_text(path: str) -> str:
+    return get_text(BASE + path)
 
 
 def check(name: str, condition: bool, detail: str = "") -> None:
@@ -202,6 +211,16 @@ def check_opensensemap() -> None:
                   f"window {win_from}..{win_to}, got {lo}..{hi} (n={len(bulk)})")
         except Exception as e:
             check("bulk createdAt parses as ISO timestamps", False, f"parse error: {e}")
+
+    # 4c. Bulk CSV shape: the app streams format=csv (sensorId,createdAt,value,...).
+    bulk_csv = get_osm_text(
+        f"/boxes/data?boxid={hist_box}&phenomenon=Temperatur"
+        f"&fromDate={win_from}&toDate={win_to}&format=csv"
+    )
+    csv_lines = [line.strip() for line in bulk_csv.splitlines() if line.strip()]
+    check("bulk /boxes/data CSV has sensorId,createdAt,value header",
+          bool(csv_lines) and csv_lines[0].startswith("sensorId,createdAt,value"),
+          f"header={csv_lines[0][:120] if csv_lines else '<empty>'}")
 
     # 5. Stats shape.
     stats_human = get_osm("/stats?human=true")

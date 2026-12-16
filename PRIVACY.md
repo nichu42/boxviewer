@@ -48,7 +48,7 @@ BoxViewer does **not** collect, store, or transmit any personal information, usa
 ### 2. Network Connections
 To provide its core functionality, BoxViewer communicates with the official **openSenseMap API**:
 * **API Host:** `https://api.opensensemap.org`
-* **Purpose:** To fetch public senseBox configurations, metadata, and current sensor measurements.
+* **Purpose:** To fetch public senseBox configurations, metadata, and current and historical sensor measurements.
 * **Privacy Policy:** [https://opensensemap.org/privacy](https://opensensemap.org/privacy)
 
 **Geocoding Services — non-openSenseMap connections:**
@@ -150,7 +150,7 @@ BoxViewer erhebt, speichert oder übermittelt keine personenbezogenen Daten, Nut
 ### 2. Netzwerkverbindungen
 Zur Bereitstellung der Kernfunktionalitäten kommuniziert BoxViewer mit der offiziellen **openSenseMap-API**:
 * **API-Host:** `https://api.opensensemap.org`
-* **Zweck:** Abrufen öffentlicher senseBox-Konfigurationen, Metadaten und aktueller Sensormesswerte.
+* **Zweck:** Abrufen öffentlicher senseBox-Konfigurationen, Metadaten sowie aktueller und historischer Sensormesswerte.
 * **Datenschutzerklärung:** [https://opensensemap.org/privacy](https://opensensemap.org/privacy)
 
 **Geocoding-Dienste — nicht-openSenseMap-Verbindungen:**

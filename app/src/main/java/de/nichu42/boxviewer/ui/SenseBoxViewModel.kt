@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import androidx.core.content.edit
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -242,6 +243,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         _sensorHistoryCache.value = emptyMap()
         _sensorHistoryLoading.value = emptySet()
         _expandedSensorIds.value = emptySet()
+        trendCache.clear()
     }
 
     // ---- Sensor trend (history exploration) page state ----
@@ -338,7 +340,8 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
             val cadence = _trendState.value.cadenceSeconds ?: 60.0
             val estimatedPoints = estimateTrendPoints(spanMs, cadence)
             val granularity = chooseTrendGranularity(estimatedPoints, spanMs)
-            val cacheKey = "${state.boxId}/${state.sensorId}/${trendCacheKey(range)}"
+            val cacheKey = "${state.boxId}/${state.sensorId}/${trendCacheKey(range)}/" +
+                "${_temperatureUnit.value}|${_pressureUnit.value}|${_windUnit.value}|${_formatPressure.value}|${_aqiSystem.value.name}"
             val todayStart = MeasurementTime.startOfDayMs(now, zone)
             val immutablePast = toMs < todayStart
             val cached = trendCache[cacheKey]
@@ -384,7 +387,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
                     zone = zone,
                     maxBytes = TREND_MAX_DOWNLOAD_BYTES,
                     onBytesReceived = { bytes ->
-                        _trendState.value = _trendState.value.copy(downloadedBytes = bytes)
+                        _trendState.update { it.copy(downloadedBytes = bytes) }
                     }
                 )
                 val (points, stats, displayUnit) = buildTrendDisplay(result, state.sensorId, resolved.sourceUnit)
@@ -570,6 +573,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
             boxAddressCache.clear()
             boxFullAddressCache.clear()
             _boxLocations.value = emptyMap()
+            trendCache.clear()
         }
 
         val prefs = getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
@@ -607,6 +611,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
         _sensorHistoryCache.value = emptyMap()
         _sensorHistoryLoading.value = emptySet()
         _expandedSensorIds.value = emptySet()
+        trendCache.clear()
     }
 
     fun setUseConditionalFormatting(use: Boolean) {
@@ -633,6 +638,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun setTemperatureUnit(unit: String) {
         _temperatureUnit.value = unit
+        trendCache.clear()
         getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit {
             putString("temperature_unit", unit)
         }
@@ -641,6 +647,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun setPressureUnit(unit: String) {
         _pressureUnit.value = unit
+        trendCache.clear()
         getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit {
             putString("pressure_unit", unit)
         }
@@ -649,6 +656,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun setWindUnit(unit: String) {
         _windUnit.value = unit
+        trendCache.clear()
         getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit {
             putString("wind_unit", unit)
         }
@@ -657,6 +665,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun setFormatPressure(format: Boolean) {
         _formatPressure.value = format
+        trendCache.clear()
         getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit {
             putBoolean("format_pressure", format)
         }
@@ -672,6 +681,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
     fun setAqiSystem(system: AqiSystem) {
         _aqiSystem.value = system
+        trendCache.clear()
         getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit {
             putString("aqi_system", system.name)
         }

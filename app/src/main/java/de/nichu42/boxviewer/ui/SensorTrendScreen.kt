@@ -44,7 +44,8 @@ fun SensorTrendScreen(
     val zone = remember { TimeZone.getDefault() }
 
     val trendState by viewModel.trendState.collectAsStateWithLifecycle()
-    val cachedSensors by viewModel.cachedSensors.collectAsStateWithLifecycle()
+    val cachedSensors by viewModel.getCachedSensorsFlow(boxId)
+        .collectAsStateWithLifecycle(initialValue = emptyList())
     val selectedBox by viewModel.selectedBox.collectAsStateWithLifecycle()
     val warnEnabled by viewModel.warnLargeDownloadsOnMobileData.collectAsStateWithLifecycle()
     val hapticEnabled by viewModel.hapticChartFeedback.collectAsStateWithLifecycle()
@@ -634,7 +635,8 @@ private fun TrendCustomRangeSheet(
                 ),
                 maxUtcProvider = {
                     minOf(
-                        (startDay?.let { localDayStartToUtcMs(it, zone) } ?: todayUtcMs) + spanLimitMs,
+                        (startDay?.let { localDayStartToUtcMs(it, zone) } ?: todayUtcMs) +
+                            (maxDays - 1) * 86_400_000L,
                         todayUtcMs
                     )
                 },

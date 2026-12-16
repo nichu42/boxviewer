@@ -7,7 +7,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- **Tactile Trend Chart Scrubbing**: Sliding your finger across a sensor's trend chart now gives a subtle vibration tick each time you move to a new reading, making it easier to feel your way along the chart (#60).
+- **Tactile Trend Chart Scrubbing**: Sliding your finger across a sensor's trend chart now gives a subtle vibration tick each time you move to a new reading, making it easier to feel your way along the chart (can be turned off in Settings) (#60).
 - **Widget Sensor Charts**: Tapping a temperature, humidity, or other reading on your home screen widget now opens that sensor's trend chart directly (when the widget's refresh button is shown), and you can turn this off for any widget in its settings if you prefer tapping to refresh instead (#61).
 - **Detailed Sensor History**: Expanding a sensor now offers an *Explore history* view with a bigger chart, minimum/maximum/average values for the selected period, and preset time ranges from 24 hours to a year — plus a custom range picker where you type or pick exact start and end dates. Longer periods are automatically averaged (hourly or daily) instead of loading every single reading, and downloads are capped so looking back never pulls down more than about 10 MB for one sensor. On metered mobile connections, large history downloads ask for confirmation first (this warning can be turned off in Settings) (#62).
 

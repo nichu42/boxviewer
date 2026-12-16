@@ -158,7 +158,7 @@ Want to improve a translation or add your language? Translations live right here
 
 BoxViewer follows modern Android architecture practices (MVVM / Clean Architecture) with a clear separation between data, networking, and UI layers.
 
-*   **UI Framework**: [Jetpack Compose](https://developer.android.com/jetcompose) with Material 3 and type-safe Compose Navigation.
+*   **UI Framework**: [Jetpack Compose](https://developer.android.com/compose) with Material 3 and type-safe Compose Navigation.
 *   **Architecture**: `ViewModel` + `StateFlow` + structured coroutines (`lifecycleScope`, `collectAsStateWithLifecycle`).
 *   **Local Storage**: [Room](https://developer.android.com/training/data-storage/room) (KSP) for saved stations, widget configs, and offline sensor caching.
 *   **Networking**: [Retrofit 3](https://square.github.io/retrofit/), [OkHttp 5](https://square.github.io/okhttp/), and [Moshi](https://github.com/square/moshi) for the openSenseMap API.

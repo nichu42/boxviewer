@@ -5,6 +5,7 @@ import retrofit2.Response
 import retrofit2.http.GET
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.Streaming
 
 interface OpenSenseMapApi {
     @GET("boxes/{boxId}")
@@ -39,6 +40,7 @@ interface OpenSenseMapApi {
      * 2026-12-16; no 10k cap unlike the single-sensor endpoint). Streamed as
      * CSV (`sensorId,createdAt,value,lat,lon`) and aggregated on-device.
      */
+    @Streaming
     @GET("boxes/data")
     suspend fun getBoxData(
         @Query("boxid") boxId: String,

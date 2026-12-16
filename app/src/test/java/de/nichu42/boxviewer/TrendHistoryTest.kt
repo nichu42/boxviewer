@@ -225,4 +225,15 @@ class TrendHistoryTest {
         assertNull(parseLocalizedDate("2026-13-40", java.util.Locale.US, utc))
         assertNull(parseLocalizedDate("", java.util.Locale.US, utc))
     }
+
+    @Test
+    fun bulkBoxDataEndpointIsStreaming() {
+        val method = de.nichu42.boxviewer.data.api.OpenSenseMapApi::class.java
+            .declaredMethods
+            .first { it.name == "getBoxData" }
+        assertTrue(
+            "getBoxData must be @Streaming so the byte budget aborts before buffering",
+            method.isAnnotationPresent(retrofit2.http.Streaming::class.java)
+        )
+    }
 }

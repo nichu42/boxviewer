@@ -837,7 +837,7 @@ open class SenseBoxWidgetProvider : AppWidgetProvider() {
                     }
                     return PendingIntent.getActivity(
                         context,
-                        config.widgetId + 30000 + requestCodeOffset,
+                        30000 + config.widgetId * 10 + requestCodeOffset,
                         chartIntent,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )

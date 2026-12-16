@@ -25,15 +25,30 @@ object RetrofitClient {
         .addLast(KotlinJsonAdapterFactory())
         .build()
 
+    private val debugBodyLogger = HttpLoggingInterceptor().apply {
+        level = HttpLoggingInterceptor.Level.BODY
+    }
+    private val debugHeadersLogger = HttpLoggingInterceptor().apply {
+        level = HttpLoggingInterceptor.Level.HEADERS
+    }
+
     // Shared OkHttpClient for all network calls (including Photon/Nominatim geocoding).
     // Reusing avoids per-geocode ConnectionPool/Dispatcher thread spikes in cached state.
     val okHttpClient = OkHttpClient.Builder()
         .addInterceptor(ApiLoggingInterceptor())
-        .addInterceptor(HttpLoggingInterceptor().apply {
+        .addInterceptor { chain ->
             // In release, BODY buffers entire JSON into heap (50 KB per call) for logcat.
             // Gate behind BuildConfig.DEBUG so background widget refreshes don't spike Anon RSS.
-            level = if (de.nichu42.boxviewer.BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
-        })
+            // Streamed bulk CSV downloads (/boxes/data) use HEADERS even in debug so
+            // HttpLoggingInterceptor never buffers multi-megabyte responses before the byte budget runs.
+            if (!de.nichu42.boxviewer.BuildConfig.DEBUG) {
+                chain.proceed(chain.request())
+            } else if (chain.request().url.encodedPath.endsWith("/boxes/data")) {
+                debugHeadersLogger.intercept(chain)
+            } else {
+                debugBodyLogger.intercept(chain)
+            }
+        }
         .addInterceptor { chain ->
             val request = chain.request().newBuilder()
                 .header("User-Agent", "BoxViewer/${de.nichu42.boxviewer.BuildConfig.VERSION_NAME} (contact: nichu42@42bit.email)")

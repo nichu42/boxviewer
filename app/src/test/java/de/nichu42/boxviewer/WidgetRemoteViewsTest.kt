@@ -303,5 +303,6 @@ class WidgetRemoteViewsTest {
         assertTrue("chart intent must carry the tapped sensor_id", source.contains("putExtra(\"sensor_id\", sensorId)"))
         assertTrue("chart mode must require the widget setting and a visible refresh icon", source.contains("val tapOpensSensorChart = showRefreshButton && config.openChartOnTap"))
         assertTrue("fallback must keep values-tap refresh when chart taps are disabled", source.contains("Chart taps disabled"))
+        assertTrue("chart PendingIntent request codes must be spaced per widgetId to avoid collisions", source.contains("30000 + config.widgetId * 10 + requestCodeOffset"))
     }
 }

@@ -17,6 +17,12 @@ class ApiLoggingInterceptor : Interceptor {
             return response
         }
 
+        // Never buffer streamed bulk CSV downloads — fetchTrendHistory enforces
+        // its own byte budget and logs a compact summary via ApiLogger.logRequest.
+        if (request.url.encodedPath.endsWith("/boxes/data")) {
+            return response
+        }
+
         val url = request.url.toString()
         val responseBody = response.body
 

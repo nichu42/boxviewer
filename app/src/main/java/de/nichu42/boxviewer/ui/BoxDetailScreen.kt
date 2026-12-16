@@ -1105,6 +1105,7 @@ internal fun SparklinePointsView(
     if (pointsData.isEmpty()) return
 
     val context = LocalContext.current
+    val currentHapticEnabled by rememberUpdatedState(hapticEnabled)
     var selectedIndex by remember(pointsData) { mutableStateOf<Int?>(null) }
     val vibrator = remember(context) { chartVibrator(context) }
     val usePredefinedTick = remember(vibrator) { supportsPredefinedTick(vibrator) }
@@ -1274,7 +1275,7 @@ internal fun SparklinePointsView(
                             val idx = sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size)
                             val newIndex = if (selectedIndex == idx) null else idx
                             val nowMs = SystemClock.elapsedRealtime()
-                            if (hapticEnabled && shouldTickOnChartSelection(selectedIndex, newIndex) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
+                            if (currentHapticEnabled && shouldTickOnChartSelection(selectedIndex, newIndex) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
                                 lastTickMs = nowMs
                                 performChartTick(vibrator, usePredefinedTick)
                             }
@@ -1286,7 +1287,7 @@ internal fun SparklinePointsView(
                             onDragStart = { offset ->
                                 val idx = sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size)
                                 val nowMs = SystemClock.elapsedRealtime()
-                                if (hapticEnabled && shouldTickOnChartSelection(selectedIndex, idx) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
+                                if (currentHapticEnabled && shouldTickOnChartSelection(selectedIndex, idx) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
                                     lastTickMs = nowMs
                                     performChartTick(vibrator, usePredefinedTick)
                                 }
@@ -1296,7 +1297,7 @@ internal fun SparklinePointsView(
                                 change.consume()
                                 val idx = sparklineIndexForTouchX(change.position.x, size.width.toFloat(), pointsData.size)
                                 val nowMs = SystemClock.elapsedRealtime()
-                                if (hapticEnabled && shouldTickOnChartSelection(selectedIndex, idx) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
+                                if (currentHapticEnabled && shouldTickOnChartSelection(selectedIndex, idx) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
                                     lastTickMs = nowMs
                                     performChartTick(vibrator, usePredefinedTick)
                                 }
