@@ -45,6 +45,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import de.nichu42.boxviewer.R
+import de.nichu42.boxviewer.util.MeasurementTime
 import de.nichu42.boxviewer.util.SensorDisplayConverter
 import de.nichu42.boxviewer.data.api.Sensor
 import de.nichu42.boxviewer.data.api.Measurement
@@ -67,7 +68,8 @@ fun BoxDetailScreen(
     targetSensorId: String? = null,
     viewModel: SenseBoxViewModel,
     onBack: () -> Unit,
-    onNavigateToDashboardWithConfig: (String) -> Unit = {}
+    onNavigateToDashboardWithConfig: (String) -> Unit = {},
+    onOpenTrendSensor: (String) -> Unit = {}
 ) {
     // Select the box on launch and refresh periodically while the screen is at least STARTED
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -576,7 +578,12 @@ fun BoxDetailScreen(
                                 }
                             } else {
                                 items(sensorList, key = { sensor -> sensor.id ?: sensor.title }) { sensor ->
-                                    SensorCard(sensor = sensor, boxId = box.id, viewModel = viewModel)
+                                    SensorCard(
+                                        sensor = sensor,
+                                        boxId = box.id,
+                                        viewModel = viewModel,
+                                        onOpenTrend = { sensorId -> onOpenTrendSensor(sensorId) }
+                                    )
                                 }
                             }
 
@@ -646,7 +653,12 @@ fun BoxDetailScreen(
 }
 
 @Composable
-fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
+fun SensorCard(
+    sensor: Sensor,
+    boxId: String,
+    viewModel: SenseBoxViewModel,
+    onOpenTrend: (String) -> Unit = {}
+) {
     val context = LocalContext.current
     val temperatureUnit by viewModel.temperatureUnit.collectAsStateWithLifecycle()
     val pressureUnit by viewModel.pressureUnit.collectAsStateWithLifecycle()
@@ -828,21 +840,7 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
                                 rawMeasurements.map { m ->
                                     val rawVal = m.value?.toDoubleOrNull()
                                     val res = viewModel.calculateInstantCastForBox(rawVal)
-                                    val displayVal = if (res.value != null) {
-                                        String.format(Locale.US, "%.0f", res.value)
-                                    } else {
-                                        // For qualitative EU EAQI, map to index severity level for the Sparkline height logic
-                                        when (res.label) {
-                                            "Very Good" -> "1.0"
-                                            "Good", "Satisfactory", "Low Risk (1)", "Low Risk (2)", "Low Risk (3)" -> "2.0"
-                                            "Fair", "Moderate", "Moderate Risk (4)", "Moderate Risk (5)", "Moderate Risk (6)", "Moderately Polluted" -> "3.0"
-                                            "Poor", "Unhealthy for Sensitive Groups", "High Risk (7)", "High Risk (8)", "High Risk (9)", "High Risk (10)" -> "4.0"
-                                            "Very Poor", "Unhealthy", "Very Unhealthy", "Heavily Polluted", "Very High Risk (10+)" -> "5.0"
-                                            "Extremely Poor", "Hazardous", "Severe", "Severely Polluted" -> "6.0"
-                                            else -> "0.0"
-                                        }
-                                    }
-                                    m.copy(value = displayVal)
+                                    m.copy(value = aqiChartDisplayValue(res))
                                 }
                             } else {
                                 rawMeasurements.map { m ->
@@ -859,7 +857,27 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
                             }
                         }
                         SparklineWithScales(measurements = displayMeasurements, unit = displayUnit, hapticEnabled = hapticChartFeedback)
-                        
+
+                        // Deep-dive entry point: detailed/custom time ranges live on
+                        // the trend page; this inline chart stays a quick glance.
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TextButton(
+                                onClick = { onOpenTrend(sensorId) },
+                                modifier = Modifier.testTag("open_trend_button_$sensorId")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.History,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(text = stringResource(R.string.trend_explore_history_button))
+                            }
+                        }
+
                         if (sensor.id == "virtual_aqi") {
                             val nowCastResult = remember(rawMeasurements, aqiSystem) {
                                 val rawVals = rawMeasurements.mapNotNull { it.value?.toDoubleOrNull() }
@@ -947,10 +965,38 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
     }
 }
 
-private data class SparklinePoint(
+internal data class SparklinePoint(
     val value: Double,
-    val createdAt: String?
+    val createdAt: String?,
+    /** Epoch millis when known directly (trend page); null falls back to [createdAt]. */
+    val epochMs: Long? = null,
+    /** Aggregated-bucket metadata (trend page); null for raw points. */
+    val bucketStartMs: Long? = null,
+    val bucketEndMs: Long? = null,
+    val bucketMin: Double? = null,
+    val bucketMax: Double? = null,
+    val bucketCount: Int? = null
 )
+
+/**
+ * Maps an AQI instant-cast result to the numeric string the sparkline plots:
+ * the index itself, or a 1–6 severity level for qualitative (EU EAQI) labels.
+ * Shared by the inline card chart and the trend page — keep in sync there.
+ */
+internal fun aqiChartDisplayValue(res: de.nichu42.boxviewer.util.AqiResult): String =
+    if (res.value != null) {
+        String.format(Locale.US, "%.0f", res.value)
+    } else {
+        when (res.label) {
+            "Very Good" -> "1.0"
+            "Good", "Satisfactory", "Low Risk (1)", "Low Risk (2)", "Low Risk (3)" -> "2.0"
+            "Fair", "Moderate", "Moderate Risk (4)", "Moderate Risk (5)", "Moderate Risk (6)", "Moderately Polluted" -> "3.0"
+            "Poor", "Unhealthy for Sensitive Groups", "High Risk (7)", "High Risk (8)", "High Risk (9)", "High Risk (10)" -> "4.0"
+            "Very Poor", "Unhealthy", "Very Unhealthy", "Heavily Polluted", "Very High Risk (10+)" -> "5.0"
+            "Extremely Poor", "Hazardous", "Severe", "Severely Polluted" -> "6.0"
+            else -> "0.0"
+        }
+    }
 
 internal fun sparklineIndexForTouchX(touchX: Float, width: Float, count: Int): Int {
     if (count <= 1 || width <= 0f) return 0
@@ -1011,7 +1057,6 @@ fun SparklineWithScales(
 ) {
     if (measurements.isEmpty()) return
 
-    val context = LocalContext.current
     val pointsData = remember(measurements) {
         measurements.mapNotNull { m ->
             val numeric = m.value?.toDoubleOrNull() ?: return@mapNotNull null
@@ -1035,6 +1080,31 @@ fun SparklineWithScales(
         return
     }
 
+    SparklinePointsView(
+        pointsData = pointsData,
+        unit = unit,
+        hapticEnabled = hapticEnabled,
+        chartHeight = 95.dp,
+        dateAwareLabels = false
+    )
+}
+
+/**
+ * Shared chart core used by the inline sensor card (fixed 95.dp, time-only
+ * labels) and the trend page (taller, date-aware labels, bucket tooltips).
+ * Behavior with default arguments is identical to the original inline chart.
+ */
+@Composable
+internal fun SparklinePointsView(
+    pointsData: List<SparklinePoint>,
+    unit: String?,
+    hapticEnabled: Boolean,
+    chartHeight: androidx.compose.ui.unit.Dp,
+    dateAwareLabels: Boolean
+) {
+    if (pointsData.isEmpty()) return
+
+    val context = LocalContext.current
     var selectedIndex by remember(pointsData) { mutableStateOf<Int?>(null) }
     val vibrator = remember(context) { chartVibrator(context) }
     val usePredefinedTick = remember(vibrator) { supportsPredefinedTick(vibrator) }
@@ -1050,11 +1120,26 @@ fun SparklineWithScales(
     val maxLabel = String.format(locale, "%.1f", maxVal) + unitStr
     val minLabel = String.format(locale, "%.1f", minVal) + unitStr
 
-    val startTime = remember(pointsData) {
-        formatShortTime(pointsData.firstOrNull()?.createdAt)
+    val firstEpochMs = pointsData.firstOrNull()?.let { it.epochMs ?: MeasurementTime.parseToEpochMs(it.createdAt) }
+    val lastEpochMs = pointsData.lastOrNull()?.let { it.epochMs ?: MeasurementTime.parseToEpochMs(it.createdAt) }
+    val spanDays = if (firstEpochMs != null && lastEpochMs != null) {
+        (lastEpochMs - firstEpochMs).toDouble() / 86_400_000.0
+    } else {
+        0.0
     }
-    val endTime = remember(pointsData) {
-        formatShortTime(pointsData.lastOrNull()?.createdAt)
+    val startTime = remember(pointsData, dateAwareLabels) {
+        if (dateAwareLabels && firstEpochMs != null) {
+            sparklineAxisDateLabel(firstEpochMs, spanDays, locale)
+        } else {
+            formatShortTime(pointsData.firstOrNull()?.createdAt)
+        }
+    }
+    val endTime = remember(pointsData, dateAwareLabels) {
+        if (dateAwareLabels && lastEpochMs != null) {
+            sparklineAxisDateLabel(lastEpochMs, spanDays, locale)
+        } else {
+            formatShortTime(pointsData.lastOrNull()?.createdAt)
+        }
     }
 
     val strokeColor = MaterialTheme.colorScheme.primary
@@ -1080,40 +1165,102 @@ fun SparklineWithScales(
     ) {
         if (selectedPoint != null) {
             val selectedValueText = String.format(locale, "%.1f", selectedPoint.value) + unitStr
-            val selectedTimeText = remember(selectedPoint.createdAt) {
-                formatIsoTimestamp(context, selectedPoint.createdAt)
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 6.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
-                    .clickable { selectedIndex = null }
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = selectedValueText,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    maxLines = 1
-                )
-                Text(
-                    text = selectedTimeText,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
-                    maxLines = 1
-                )
+            val chipModifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 6.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f))
+                .clickable { selectedIndex = null }
+                .padding(horizontal = 10.dp, vertical = 5.dp)
+            if (selectedPoint.bucketStartMs != null) {
+                // Aggregated bucket (trend page): average up front, bucket range,
+                // and the min–max spread with the number of raw values folded in.
+                val rangeText = remember(selectedPoint.bucketStartMs, selectedPoint.bucketEndMs) {
+                    sparklineBucketRangeText(selectedPoint, locale)
+                }
+                val minText = selectedPoint.bucketMin?.let { String.format(locale, "%.1f", it) + unitStr }
+                val maxText = selectedPoint.bucketMax?.let { String.format(locale, "%.1f", it) + unitStr }
+                Column(modifier = chipModifier) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = selectedValueText,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1
+                        )
+                        Text(
+                            text = rangeText,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                            maxLines = 1
+                        )
+                    }
+                    if (minText != null && maxText != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "$minText – $maxText",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                                maxLines = 1
+                            )
+                            selectedPoint.bucketCount?.let { count ->
+                                Text(
+                                    text = stringResource(R.string.chart_bucket_count, count),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                val selectedTimeText = remember(selectedPoint.createdAt, selectedPoint.epochMs) {
+                    val epochMs = selectedPoint.epochMs
+                        ?: MeasurementTime.parseToEpochMs(selectedPoint.createdAt)
+                    if (epochMs != null) {
+                        SimpleDateFormat("MMM d, yyyy - HH:mm", locale)
+                            .apply { timeZone = TimeZone.getDefault() }
+                            .format(Date(epochMs))
+                    } else {
+                        formatIsoTimestamp(context, selectedPoint.createdAt)
+                    }
+                }
+                Row(
+                    modifier = chipModifier,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = selectedValueText,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = selectedTimeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f),
+                        maxLines = 1
+                    )
+                }
             }
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(95.dp),
+                .height(chartHeight),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Chart takes all the width the Y-axis labels don't need
@@ -1330,6 +1477,28 @@ fun SparklineWithScales(
                 fontWeight = FontWeight.Medium
             )
         }
+    }
+}
+
+/** Date-aware x-axis endpoint label for long trend spans (device timezone). */
+private fun sparklineAxisDateLabel(epochMs: Long, spanDays: Double, locale: Locale): String {
+    val pattern = if (spanDays > 31.0) "d MMM yyyy" else "d MMM HH:mm"
+    return SimpleDateFormat(pattern, locale)
+        .apply { timeZone = TimeZone.getDefault() }
+        .format(Date(epochMs))
+}
+
+/** Scrub-chip range label for an aggregated bucket point. */
+private fun sparklineBucketRangeText(point: SparklinePoint, locale: Locale): String {
+    val startMs = point.bucketStartMs ?: point.epochMs ?: return ""
+    val endMs = point.bucketEndMs ?: startMs
+    val tz = TimeZone.getDefault()
+    fun fmt(ms: Long, pattern: String): String =
+        SimpleDateFormat(pattern, locale).apply { timeZone = tz }.format(Date(ms))
+    return if (endMs - startMs >= 86_400_000L) {
+        fmt(startMs, "d MMM")
+    } else {
+        "${fmt(startMs, "d MMM HH:mm")} – ${fmt((endMs - 1L).coerceAtLeast(startMs), "HH:mm")}"
     }
 }
 

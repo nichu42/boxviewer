@@ -11,6 +11,7 @@ import de.nichu42.boxviewer.data.db.SensorCacheEntity
 import de.nichu42.boxviewer.data.repository.SenseBoxRepository
 import de.nichu42.boxviewer.ui.DashboardScreen
 import de.nichu42.boxviewer.ui.BoxDetailScreen
+import de.nichu42.boxviewer.ui.SensorTrendScreen
 import de.nichu42.boxviewer.ui.WidgetConfigScreen
 import de.nichu42.boxviewer.ui.SenseBoxViewModel
 import de.nichu42.boxviewer.ui.theme.MyApplicationTheme
@@ -331,6 +332,25 @@ class AppScreenshotsTest {
         waitForData = true,
         awaitTexts = listOf(activeSensorsHeader(SEEDED_ACTIVE_SENSOR_COUNT)))
   }
+
+  @Test
+  fun trend_phone() {
+    // Empty state: no range requested yet, so no network fetch is triggered.
+    // Reference must be recorded on CI (see class doc) before it can verify.
+    composeTestRule.setContent {
+      MyApplicationTheme(dynamicColor = false) {
+        SensorTrendScreen(
+            boxId = "box_berlin",
+            sensorId = "temp",
+            viewModel = viewModel,
+            onBack = {}
+        )
+      }
+    }
+    captureSnapshot("trend_phone", waitForData = true)
+  }
+
+
 
   private fun activeSensorsHeader(count: Int): String =
       app.getString(R.string.box_detail_active_sensors_format, count)

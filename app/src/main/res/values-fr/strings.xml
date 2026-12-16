@@ -293,6 +293,44 @@
     <string name="chart_oldest">"Plus anciennes"</string>
     <string name="chart_latest">"Plus récentes"</string>
     <string name="chart_measurements_count">"%1$d mesures"</string>
+    <string name="trend_explore_history_button">"Explorer l'historique"</string>
+    <string name="trend_preset_24h" translatable="false">"24h"</string>
+    <string name="trend_preset_7d" translatable="false">"7d"</string>
+    <string name="trend_preset_30d" translatable="false">"30d"</string>
+    <string name="trend_preset_1y" translatable="false">"1y"</string>
+    <string name="trend_size_mb" translatable="false">"%.1f MB"</string>
+    <string name="trend_custom_range">"Personnalisé"</string>
+    <string name="trend_custom_from">"Du"</string>
+    <string name="trend_custom_to">"Au"</string>
+    <string name="trend_custom_error_invalid">"Date invalide"</string>
+    <string name="trend_custom_error_order">"La date de début doit être antérieure ou égale à la date de fin."</string>
+    <string name="trend_custom_error_too_long">"Plage trop longue — au maximum %1$d jours pour ce capteur."</string>
+    <string name="trend_custom_error_before_sensor">"Ce capteur n'existait pas encore."</string>
+    <string name="trend_custom_error_future">"La date est dans le futur."</string>
+    <string name="trend_custom_format_hint">"Format de date : %1$s"</string>
+    <string name="cd_pick_date">"Choisir la date"</string>
+    <string name="trend_active_range_preset">"%1$s · %2$s – %3$s"</string>
+    <string name="trend_choose_range">"Choisissez une période pour charger les données historiques."</string>
+    <string name="trend_downloading">"Téléchargement de l'historique…"</string>
+    <string name="trend_preset_over_budget_hint">"Certaines périodes dépassent la limite de téléchargement de %1$s pour ce capteur."</string>
+    <string name="trend_stat_min">"Min"</string>
+    <string name="trend_stat_max">"Max"</string>
+    <string name="trend_stat_avg">"Moyenne"</string>
+    <string name="trend_values_summary">"%1$d valeurs · %2$d points"</string>
+    <string name="trend_empty">"Aucune donnée dans la période sélectionnée."</string>
+    <string name="trend_error_network">"Impossible de charger l'historique. Vérifie ta connexion et réessaie."</string>
+    <string name="trend_error_budget">"Le téléchargement a dépassé la limite de %1$s et a été arrêté."</string>
+    <string name="trend_error_unavailable">"L'historique n'est pas disponible pour ce capteur."</string>
+    <string name="trend_use_longest_range">"Utiliser la période la plus longue autorisée"</string>
+    <string name="trend_retry">"Réessayer"</string>
+    <string name="trend_mobile_warning_title">"Données mobiles"</string>
+    <string name="trend_mobile_warning_message">"Vous utilisez une connexion limitée en données. Ce téléchargement représente environ %1$s."</string>
+    <string name="trend_mobile_warning_dont_ask">"Ne plus demander"</string>
+    <string name="trend_download">"Télécharger"</string>
+    <string name="trend_progress_percent" translatable="false">"%1$d%%"</string>
+    <string name="settings_mobile_data_warning_label">"Avertir avant les gros téléchargements en données mobiles"</string>
+    <string name="settings_mobile_data_warning_description">"Demander avant de télécharger un historique de plus de 2 Mo sur un réseau limité en données."</string>
+    <string name="chart_bucket_count">"%1$d valeurs"</string>
 
     <!-- Time formatting -->
     <string name="time_unknown">"Inconnu"</string>

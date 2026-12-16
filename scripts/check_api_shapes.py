@@ -173,6 +173,36 @@ def check_opensensemap() -> None:
                   "value" in h0 and ("time" in h0 or "createdAt" in h0),
                   f"keys={sorted(h0.keys())}")
 
+    # 4b. Bulk window shape: GET /boxes/data must honor fromDate/toDate
+    # (the trend page depends on it; verified live 2026-12-16 — the
+    # single-sensor endpoint silently truncates at 10000 points instead).
+    from datetime import datetime, timedelta, timezone
+    now = datetime.now(timezone.utc)
+    win_from = (now - timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    win_to = now.strftime("%Y-%m-%dT%H:%M:%SZ")
+    bulk = get_osm(
+        f"/boxes/data?boxid={hist_box}&phenomenon=Temperatur"
+        f"&fromDate={win_from}&toDate={win_to}&format=json"
+    )
+    check("bulk /boxes/data returns a list", isinstance(bulk, list),
+          f"got {type(bulk).__name__} {str(bulk)[:160]}")
+    if isinstance(bulk, list) and bulk:
+        check("bulk item has sensorId+createdAt+value",
+              all(k in bulk[0] for k in ("sensorId", "createdAt", "value")),
+              f"keys={sorted(bulk[0].keys())}")
+        def parse_iso(s):
+            return datetime.fromisoformat(str(s).replace("Z", "+00:00"))
+
+        try:
+            lo = min(parse_iso(p["createdAt"]) for p in bulk)
+            hi = max(parse_iso(p["createdAt"]) for p in bulk)
+            from_dt = parse_iso(win_from) - timedelta(minutes=1)
+            to_dt = parse_iso(win_to) + timedelta(minutes=1)
+            check("bulk honors the 2h window", lo >= from_dt and hi <= to_dt,
+                  f"window {win_from}..{win_to}, got {lo}..{hi} (n={len(bulk)})")
+        except Exception as e:
+            check("bulk createdAt parses as ISO timestamps", False, f"parse error: {e}")
+
     # 5. Stats shape.
     stats_human = get_osm("/stats?human=true")
     check("stats?human=true returns 3 strings",

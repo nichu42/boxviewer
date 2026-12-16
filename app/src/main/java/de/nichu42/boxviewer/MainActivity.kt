@@ -46,6 +46,7 @@ import de.nichu42.boxviewer.ui.AddBoxConfirmScreen
 import de.nichu42.boxviewer.ui.LicenseScreen
 import de.nichu42.boxviewer.ui.ThirdPartyLicensesScreen
 import de.nichu42.boxviewer.ui.BoxDetailScreen
+import de.nichu42.boxviewer.ui.SensorTrendScreen
 import de.nichu42.boxviewer.ui.DashboardScreen
 import de.nichu42.boxviewer.ui.DiscoveryScreen
 import de.nichu42.boxviewer.data.db.DB_VERSION
@@ -201,7 +202,7 @@ class MainActivity : AppCompatActivity() {
 
                             // Map every route (including sub-screens) to its parent tab
                             val activeTab = when (currentRoute) {
-                                "dashboard", "detail/{boxId}", "detail/{boxId}?sensorId={sensorId}", "add/{boxId}" -> "dashboard"
+                                "dashboard", "detail/{boxId}", "detail/{boxId}?sensorId={sensorId}", "trend/{boxId}/{sensorId}", "add/{boxId}" -> "dashboard"
                                 "discovery" -> "discovery"
                                 "settings", "aqi_info", "api_log_viewer" -> "settings"
                                 "about", "license", "third_party_licenses" -> "about"
@@ -407,7 +408,20 @@ class MainActivity : AppCompatActivity() {
                                                 launchSingleTop = true
                                             }
                                         }
+                                    },
+                                    onOpenTrendSensor = { trendSensorId ->
+                                        navController.navigate("trend/$boxId/$trendSensorId")
                                     }
+                                )
+                            }
+                            composable("trend/{boxId}/{sensorId}") { backStackEntry ->
+                                val trendBoxId = backStackEntry.arguments?.getString("boxId") ?: ""
+                                val trendSensorId = backStackEntry.arguments?.getString("sensorId") ?: ""
+                                SensorTrendScreen(
+                                    boxId = trendBoxId,
+                                    sensorId = trendSensorId,
+                                    viewModel = viewModel,
+                                    onBack = { navController.popBackStack() }
                                 )
                             }
                             composable("add/{boxId}") { backStackEntry ->

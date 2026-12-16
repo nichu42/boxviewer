@@ -9,7 +9,14 @@ import de.nichu42.boxviewer.util.ApiLogger
 import de.nichu42.boxviewer.util.AqiCalculator
 import de.nichu42.boxviewer.util.AqiSystem
 import de.nichu42.boxviewer.util.SensorSortKey
+import de.nichu42.boxviewer.util.MeasurementTime
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.BufferedReader
+import java.io.IOException
+import java.io.InputStreamReader
+import java.util.TimeZone
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -365,6 +372,78 @@ class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
         }
     }
 
+    /**
+     * Streams one sensor's history window from the bulk endpoint and aggregates
+     * it on the fly (see [HistoryAggregator]). Aborts with
+     * [HistoryBudgetExceededException] once more than [maxBytes] arrived, so a
+     * dense sensor can never pull an unbounded payload onto the device.
+     * [onBytesReceived] reports progress for metered/budget UI.
+     */
+    suspend fun fetchTrendHistory(
+        boxId: String,
+        phenomenon: String,
+        targetSensorId: String,
+        fromIso: String,
+        toIso: String,
+        granularity: HistoryGranularity,
+        zone: TimeZone = TimeZone.getDefault(),
+        maxBytes: Long,
+        onBytesReceived: (Long) -> Unit = {}
+    ): HistoryAggregateResult = withContext(Dispatchers.IO) {
+        val url = ("https://api.opensensemap.org/boxes/data")
+            .toHttpUrlOrNull()!!
+            .newBuilder()
+            .addQueryParameter("boxid", boxId)
+            .addQueryParameter("phenomenon", phenomenon)
+            .addQueryParameter("fromDate", fromIso)
+            .addQueryParameter("toDate", toIso)
+            .addQueryParameter("format", "csv")
+            .build()
+            .toString()
+        // Deliberately not wrapped in logApiCall: that helper toasts on every
+        // exception, which would fire on budget aborts and cancellations.
+        // The ApiLoggingInterceptor still records the request locally.
+        run {
+            val startMs = System.currentTimeMillis()
+            val response = api.getBoxData(boxId, phenomenon, fromIso, toIso, "csv")
+            if (!response.isSuccessful) throw retrofit2.HttpException(response)
+            val body = response.body() ?: throw IOException("Empty trend response body")
+            val aggregator = HistoryAggregator(granularity, zone)
+            var bytesReceived = 0L
+            var linesSinceProgress = 0
+            BufferedReader(InputStreamReader(body.byteStream(), Charsets.UTF_8)).use { reader ->
+                var line: String?
+                while (reader.readLine().also { line = it } != null) {
+                    val current = line!!
+                    // ASCII CSV: chars == bytes; +1 for the line terminator.
+                    bytesReceived += current.length + 1
+                    if (bytesReceived > maxBytes) throw HistoryBudgetExceededException()
+                    parseTrendCsvLine(current, targetSensorId)?.let { (epochMs, value) ->
+                        aggregator.add(epochMs, value)
+                    }
+                    if (++linesSinceProgress >= 200) {
+                        linesSinceProgress = 0
+                        currentCoroutineContext().ensureActive()
+                        onBytesReceived(bytesReceived)
+                    }
+                }
+            }
+            onBytesReceived(bytesReceived)
+            val result = aggregator.result()
+            ApiLogger.logRequest(
+                method = "GET",
+                url = url,
+                status = 200,
+                durationMs = System.currentTimeMillis() - startMs,
+                responseJson = null,
+                parsingResult = "Trend history: ${result.stats.count} values -> " +
+                    "${result.rawPoints.size + result.buckets.size} chart points (${result.granularity})",
+                error = null
+            )
+            result
+        }
+    }
+
     suspend fun getStats(human: Boolean = true): List<String> = withContext(Dispatchers.IO) {
         val url = "https://api.opensensemap.org/stats?human=$human"
         logApiCall(url) {
@@ -487,4 +566,18 @@ class SenseBoxRepository(private val context: Context, db: SenseBoxDatabase) {
             detailCache.clear()
         }
     }
+}
+
+/**
+ * Parses one bulk-CSV line (`sensorId,createdAt,value,lat,lon`) for the trend
+ * download. Returns (epochMs, value) only for [targetSensorId] rows — the
+ * phenomenon parameter may match several sensors with the same title.
+ */
+internal fun parseTrendCsvLine(line: String, targetSensorId: String): Pair<Long, Double>? {
+    if (line.isBlank() || line.startsWith("sensorId,")) return null
+    val parts = line.split(',')
+    if (parts.size < 3 || parts[0].trim() != targetSensorId) return null
+    val epochMs = MeasurementTime.parseToEpochMs(parts[1].trim()) ?: return null
+    val value = parts[2].trim().toDoubleOrNull() ?: return null
+    return epochMs to value
 }

@@ -293,6 +293,44 @@
     <string name="chart_oldest">"Oudste"</string>
     <string name="chart_latest">"Nieuwste"</string>
     <string name="chart_measurements_count">"%1$d metingen"</string>
+    <string name="trend_explore_history_button">"Geschiedenis verkennen"</string>
+    <string name="trend_preset_24h" translatable="false">"24h"</string>
+    <string name="trend_preset_7d" translatable="false">"7d"</string>
+    <string name="trend_preset_30d" translatable="false">"30d"</string>
+    <string name="trend_preset_1y" translatable="false">"1y"</string>
+    <string name="trend_size_mb" translatable="false">"%.1f MB"</string>
+    <string name="trend_custom_range">"Aangepast"</string>
+    <string name="trend_custom_from">"Van"</string>
+    <string name="trend_custom_to">"Tot"</string>
+    <string name="trend_custom_error_invalid">"Ongeldige datum"</string>
+    <string name="trend_custom_error_order">"De startdatum moet vóór of op de einddatum liggen."</string>
+    <string name="trend_custom_error_too_long">"Periode te lang — voor deze sensor maximaal %1$d dagen."</string>
+    <string name="trend_custom_error_before_sensor">"Deze sensor bestond toen nog niet."</string>
+    <string name="trend_custom_error_future">"De datum ligt in de toekomst."</string>
+    <string name="trend_custom_format_hint">"Datumformaat: %1$s"</string>
+    <string name="cd_pick_date">"Datum kiezen"</string>
+    <string name="trend_active_range_preset">"%1$s · %2$s – %3$s"</string>
+    <string name="trend_choose_range">"Kies een periode om historische gegevens te laden."</string>
+    <string name="trend_downloading">"Geschiedenis downloaden…"</string>
+    <string name="trend_preset_over_budget_hint">"Sommige perioden overschrijden de downloadlimiet van %1$s voor deze sensor."</string>
+    <string name="trend_stat_min">"Min"</string>
+    <string name="trend_stat_max">"Max"</string>
+    <string name="trend_stat_avg">"Gemiddelde"</string>
+    <string name="trend_values_summary">"%1$d waarden · %2$d punten"</string>
+    <string name="trend_empty">"Geen gegevens in de geselecteerde periode."</string>
+    <string name="trend_error_network">"Geschiedenis laden mislukt. Controleer je verbinding en probeer het opnieuw."</string>
+    <string name="trend_error_budget">"Download overschreed de limiet van %1$s en is gestopt."</string>
+    <string name="trend_error_unavailable">"Geschiedenis is niet beschikbaar voor deze sensor."</string>
+    <string name="trend_use_longest_range">"Langst toegestane periode gebruiken"</string>
+    <string name="trend_retry">"Opnieuw proberen"</string>
+    <string name="trend_mobile_warning_title">"Mobiele data"</string>
+    <string name="trend_mobile_warning_message">"Je gebruikt een verbinding met een datalimiet. Deze download is ongeveer %1$s."</string>
+    <string name="trend_mobile_warning_dont_ask">"Niet meer vragen"</string>
+    <string name="trend_download">"Downloaden"</string>
+    <string name="trend_progress_percent" translatable="false">"%1$d%%"</string>
+    <string name="settings_mobile_data_warning_label">"Waarschuw vóór grote downloads via mobiele data"</string>
+    <string name="settings_mobile_data_warning_description">"Vraag voordat je geschiedenis van meer dan 2 MB downloadt op een netwerk met datalimiet."</string>
+    <string name="chart_bucket_count">"%1$d waarden"</string>
 
     <!-- Time formatting -->
     <string name="time_unknown">"Onbekend"</string>
