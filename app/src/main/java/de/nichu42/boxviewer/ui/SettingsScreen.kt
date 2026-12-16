@@ -113,6 +113,7 @@ fun SettingsScreen(
     val backupImportFailedFormat = stringResource(R.string.settings_backup_import_failed)
     var crashLog by remember { mutableStateOf<String?>(null) }
     val useConditionalFormatting by viewModel.useConditionalFormatting.collectAsStateWithLifecycle()
+    val hapticChartFeedback by viewModel.hapticChartFeedback.collectAsStateWithLifecycle()
     val temperatureUnit by viewModel.temperatureUnit.collectAsStateWithLifecycle()
     val pressureUnit by viewModel.pressureUnit.collectAsStateWithLifecycle()
     val windUnit by viewModel.windUnit.collectAsStateWithLifecycle()
@@ -405,6 +406,31 @@ fun SettingsScreen(
                             checked = useConditionalFormatting,
                             onCheckedChange = { viewModel.setUseConditionalFormatting(it) },
                             modifier = Modifier.testTag("conditional_formatting_toggle")
+                        )
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.settings_haptic_chart_feedback_label),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                stringResource(R.string.settings_haptic_chart_feedback_description),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = hapticChartFeedback,
+                            onCheckedChange = { viewModel.setHapticChartFeedback(it) },
+                            modifier = Modifier.testTag("haptic_chart_feedback_toggle")
                         )
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))

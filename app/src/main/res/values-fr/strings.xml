@@ -61,6 +61,8 @@
     <string name="settings_theme_dark">"Sombre"</string>
     <string name="settings_conditional_formatting_label">"Mise en forme conditionnelle"</string>
     <string name="settings_conditional_formatting_description">"Colorer les valeurs des capteurs en fonction de leur mesure actuelle."</string>
+    <string name="settings_haptic_chart_feedback_label">"Retour haptique dans les graphiques"</string>
+    <string name="settings_haptic_chart_feedback_description">"Vibrer légèrement lors du parcours du graphique de tendance d'un capteur, une fois par mesure."</string>
     <string name="settings_language_label">"Langue"</string>
     <string name="settings_language_description">"Choisissez la langue de l'interface de l'application."</string>
     <string name="settings_aqi_standard_label">"Norme IQA"</string>

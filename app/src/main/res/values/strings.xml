@@ -63,6 +63,8 @@ To ensure stability, you can choose to start over fresh (which will clear your b
     <string name="settings_theme_dark">"Dark"</string>
     <string name="settings_conditional_formatting_label">"Conditional Formatting"</string>
     <string name="settings_conditional_formatting_description">"Colorize sensor values based on their current measurement level."</string>
+    <string name="settings_haptic_chart_feedback_label">"Haptic Feedback on Charts"</string>
+    <string name="settings_haptic_chart_feedback_description">"Gently vibrate while scrubbing a sensor trend chart, once per reading."</string>
     <string name="settings_language_label">"Language"</string>
     <string name="settings_language_description">"Choose the language used for the app interface."</string>
     <string name="settings_aqi_standard_label">"AQI Standard"</string>

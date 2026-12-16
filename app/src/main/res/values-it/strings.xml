@@ -61,6 +61,8 @@
     <string name="settings_theme_dark">"Scuro"</string>
     <string name="settings_conditional_formatting_label">"Formattazione condizionale"</string>
     <string name="settings_conditional_formatting_description">"Colora i valori dei sensori in base alla loro misurazione attuale."</string>
+    <string name="settings_haptic_chart_feedback_label">"Feedback aptico nei grafici"</string>
+    <string name="settings_haptic_chart_feedback_description">"Vibra delicatamente mentre scorri il grafico di tendenza di un sensore, una volta per lettura."</string>
     <string name="settings_language_label">"Lingua"</string>
     <string name="settings_language_description">"Scegli la lingua per l'interfaccia dell'app."</string>
     <string name="settings_aqi_standard_label">"Standard AQI"</string>

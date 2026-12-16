@@ -17,10 +17,8 @@ import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLocale
 import kotlin.time.Duration.Companion.seconds
 import androidx.compose.ui.Modifier
@@ -50,6 +48,11 @@ import de.nichu42.boxviewer.data.api.Measurement
 import de.nichu42.boxviewer.util.SensorSortKey
 import de.nichu42.boxviewer.ui.theme.SensorTheme
 import android.content.Context
+import android.os.Build
+import android.os.SystemClock
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import java.text.SimpleDateFormat
 import java.util.*
 import kotlin.math.roundToInt
@@ -615,6 +618,7 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
     val pressureUnit by viewModel.pressureUnit.collectAsStateWithLifecycle()
     val windUnit by viewModel.windUnit.collectAsStateWithLifecycle()
     val formatPressure by viewModel.formatPressure.collectAsStateWithLifecycle()
+    val hapticChartFeedback by viewModel.hapticChartFeedback.collectAsStateWithLifecycle()
     val aqiSystem by viewModel.aqiSystem.collectAsStateWithLifecycle()
     // Expansion and history state are ViewModel-backed so they survive LazyColumn recycling
     // and back-and-forth navigation within the same box detail session.
@@ -813,7 +817,7 @@ fun SensorCard(sensor: Sensor, boxId: String, viewModel: SenseBoxViewModel) {
                                 }
                             }
                         }
-                        SparklineWithScales(measurements = displayMeasurements, unit = displayUnit)
+                        SparklineWithScales(measurements = displayMeasurements, unit = displayUnit, hapticEnabled = hapticChartFeedback)
                         
                         if (sensor.id == "virtual_aqi") {
                             val nowCastResult = remember(rawMeasurements, aqiSystem) {
@@ -917,6 +921,43 @@ internal fun sparklineIndexForTouchX(touchX: Float, width: Float, count: Int): I
 internal fun shouldTickOnChartSelection(previous: Int?, next: Int?): Boolean =
     next != null && previous != next
 
+/** Minimum gap between scrub ticks so a fast drag across hundreds of points does not buzz continuously. */
+internal const val CHART_TICK_INTERVAL_MS = 40L
+
+/** Timed-pulse length used when the device has no optimized tick effect (e.g. ERM motors). */
+internal const val FALLBACK_TICK_DURATION_MS = 30L
+
+internal fun chartVibrator(context: Context): Vibrator? =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        context.getSystemService(VibratorManager::class.java)?.defaultVibrator
+    } else {
+        @Suppress("DEPRECATION")
+        context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+    }
+
+internal fun supportsPredefinedTick(vibrator: Vibrator?): Boolean =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+        vibrator?.areAllEffectsSupported(VibrationEffect.EFFECT_TICK) == Vibrator.VIBRATION_EFFECT_SUPPORT_YES
+
+/**
+ * Scrub tick following Android's haptics guidance: the vendor-tuned predefined
+ * `EFFECT_TICK` where the device supports it, otherwise a plain timed pulse.
+ * Semantic haptic constants are reported unsupported by some Samsung HALs
+ * (Galaxy A16) while timed vibrations play reliably, and ERM motors need a
+ * perceptible pulse length — 5 ms ticks were not felt at all (#60 follow-up).
+ */
+internal fun performChartTick(vibrator: Vibrator?, usePredefinedTick: Boolean) {
+    val v = vibrator ?: return
+    if (usePredefinedTick && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        v.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        v.vibrate(VibrationEffect.createOneShot(FALLBACK_TICK_DURATION_MS, VibrationEffect.DEFAULT_AMPLITUDE))
+    } else {
+        @Suppress("DEPRECATION")
+        v.vibrate(FALLBACK_TICK_DURATION_MS)
+    }
+}
+
 /**
  * Beautiful, fully formatted visual chart with scales, grid dashed markings,
  * and interactive touch/scrub inspection.
@@ -924,7 +965,8 @@ internal fun shouldTickOnChartSelection(previous: Int?, next: Int?): Boolean =
 @Composable
 fun SparklineWithScales(
     measurements: List<Measurement>,
-    unit: String?
+    unit: String?,
+    hapticEnabled: Boolean = true
 ) {
     if (measurements.isEmpty()) return
 
@@ -953,13 +995,9 @@ fun SparklineWithScales(
     }
 
     var selectedIndex by remember(pointsData) { mutableStateOf<Int?>(null) }
-    val hapticFeedback = LocalHapticFeedback.current
-    fun selectPoint(index: Int?) {
-        if (shouldTickOnChartSelection(selectedIndex, index)) {
-            hapticFeedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        }
-        selectedIndex = index
-    }
+    val vibrator = remember(context) { chartVibrator(context) }
+    val usePredefinedTick = remember(vibrator) { supportsPredefinedTick(vibrator) }
+    var lastTickMs by remember { mutableStateOf(0L) }
 
     val maxVal = pointsData.maxOf { it.value }
     val minVal = pointsData.minOf { it.value }
@@ -1037,17 +1075,35 @@ fun SparklineWithScales(
                     .pointerInput(pointsData) {
                         detectTapGestures { offset ->
                             val idx = sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size)
-                            selectPoint(if (selectedIndex == idx) null else idx)
+                            val newIndex = if (selectedIndex == idx) null else idx
+                            val nowMs = SystemClock.elapsedRealtime()
+                            if (hapticEnabled && shouldTickOnChartSelection(selectedIndex, newIndex) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
+                                lastTickMs = nowMs
+                                performChartTick(vibrator, usePredefinedTick)
+                            }
+                            selectedIndex = newIndex
                         }
                     }
                     .pointerInput(pointsData) {
                         detectHorizontalDragGestures(
                             onDragStart = { offset ->
-                                selectPoint(sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size))
+                                val idx = sparklineIndexForTouchX(offset.x, size.width.toFloat(), pointsData.size)
+                                val nowMs = SystemClock.elapsedRealtime()
+                                if (hapticEnabled && shouldTickOnChartSelection(selectedIndex, idx) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
+                                    lastTickMs = nowMs
+                                    performChartTick(vibrator, usePredefinedTick)
+                                }
+                                selectedIndex = idx
                             },
                             onHorizontalDrag = { change, _ ->
                                 change.consume()
-                                selectPoint(sparklineIndexForTouchX(change.position.x, size.width.toFloat(), pointsData.size))
+                                val idx = sparklineIndexForTouchX(change.position.x, size.width.toFloat(), pointsData.size)
+                                val nowMs = SystemClock.elapsedRealtime()
+                                if (hapticEnabled && shouldTickOnChartSelection(selectedIndex, idx) && nowMs - lastTickMs >= CHART_TICK_INTERVAL_MS) {
+                                    lastTickMs = nowMs
+                                    performChartTick(vibrator, usePredefinedTick)
+                                }
+                                selectedIndex = idx
                             }
                         )
                     }

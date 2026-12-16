@@ -61,6 +61,8 @@
     <string name="settings_theme_dark">"Donker"</string>
     <string name="settings_conditional_formatting_label">"Voorwaardelijke opmaak"</string>
     <string name="settings_conditional_formatting_description">"Kleur sensorwaarden op basis van hun huidige meting."</string>
+    <string name="settings_haptic_chart_feedback_label">"Haptische feedback in grafieken"</string>
+    <string name="settings_haptic_chart_feedback_description">"Zachtjes trillen tijdens het doorlopen van de trendgrafiek van een sensor, één keer per meting."</string>
     <string name="settings_language_label">"Taal"</string>
     <string name="settings_language_description">"Kies de taal voor de app-gebruikersinterface."</string>
     <string name="settings_aqi_standard_label">"AQI-standaard"</string>

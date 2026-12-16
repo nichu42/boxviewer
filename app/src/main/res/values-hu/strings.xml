@@ -61,6 +61,8 @@
     <string name="settings_theme_dark">"Sötét"</string>
     <string name="settings_conditional_formatting_label">"Feltételes formázás"</string>
     <string name="settings_conditional_formatting_description">"Színezd az érzékelő értékeit az aktuális mérési értékük alapján."</string>
+    <string name="settings_haptic_chart_feedback_label">"Tapinható visszajelzés a diagramokban"</string>
+    <string name="settings_haptic_chart_feedback_description">"Finoman rezegj, amíg végiggörgeted egy szenzor trenddiagramját, minden értékhez egyet."</string>
     <string name="settings_language_label">"Nyelv"</string>
     <string name="settings_language_description">"Válaszd ki az alkalmazásfelület nyelvét."</string>
     <string name="settings_aqi_standard_label">"AQI szabvány"</string>

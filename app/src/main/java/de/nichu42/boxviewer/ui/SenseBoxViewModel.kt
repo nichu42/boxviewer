@@ -55,6 +55,9 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
     private val _useConditionalFormatting = MutableStateFlow(true)
     val useConditionalFormatting: StateFlow<Boolean> = _useConditionalFormatting.asStateFlow()
 
+    private val _hapticChartFeedback = MutableStateFlow(true)
+    val hapticChartFeedback: StateFlow<Boolean> = _hapticChartFeedback.asStateFlow()
+
     private val _temperatureUnit = MutableStateFlow("°C")
     val temperatureUnit: StateFlow<String> = _temperatureUnit.asStateFlow()
 
@@ -164,6 +167,7 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
 
         val prefs = getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
         _useConditionalFormatting.value = prefs.getBoolean("use_conditional_formatting", true)
+        _hapticChartFeedback.value = prefs.getBoolean("haptic_chart_feedback", true)
 
         val oldFahrenheit = prefs.getBoolean("use_fahrenheit", false)
         val defaultTemp = if (oldFahrenheit) "°F" else "°C"
@@ -203,6 +207,13 @@ class SenseBoxViewModel(application: Application) : AndroidViewModel(application
             putBoolean("use_conditional_formatting", use)
         }
         SenseBoxWidgetProvider.updateAllWidgetsFromCache(getApplication())
+    }
+
+    fun setHapticChartFeedback(enabled: Boolean) {
+        _hapticChartFeedback.value = enabled
+        getApplication<Application>().getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE).edit {
+            putBoolean("haptic_chart_feedback", enabled)
+        }
     }
 
     fun setTemperatureUnit(unit: String) {

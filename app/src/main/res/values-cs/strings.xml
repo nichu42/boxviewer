@@ -61,6 +61,8 @@
     <string name="settings_theme_dark">"Tmavý"</string>
     <string name="settings_conditional_formatting_label">"Podmíněné formátování"</string>
     <string name="settings_conditional_formatting_description">"Zabarvit hodnoty senzoru na základě jejich aktuální naměřené hodnoty."</string>
+    <string name="settings_haptic_chart_feedback_label">"Haptická zpětná vazba v grafech"</string>
+    <string name="settings_haptic_chart_feedback_description">"Jemně zavibrovat při procházení trendového grafu senzoru, jednou pro každou hodnotu."</string>
     <string name="settings_language_label">"Jazyk"</string>
     <string name="settings_language_description">"Vyberte jazyk uživatelského rozhraní aplikace."</string>
     <string name="settings_aqi_standard_label">"Standard AQI"</string>
