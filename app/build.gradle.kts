@@ -15,8 +15,8 @@ android {
     applicationId = "de.nichu42.boxviewer"
     minSdk = 24
     targetSdk = 37
-    versionCode = 26
-    versionName = "0.80"
+    versionCode = 27
+    versionName = "0.81"
   }
 
   signingConfigs {
