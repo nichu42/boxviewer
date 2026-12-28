@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.82] - 2026-12-28
+
+### Changed
+- **More Efficient Screen Updates**: App screens now pause background updates when they are no longer visible, helping reduce unnecessary work and battery use.
+- **Smoother Settings Controls**: Updated sliders and the API log details panel for a more reliable, consistent experience.
+- **More Reliable QR Scanning**: Improved QR code recognition for small or differently sized codes, so scanning a senseBox label works more dependably.
+
 ## [0.81] - 2026-12-22
 
 ### Changed
@@ -240,7 +247,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ### Added
 - First prerelease of BoxViewer with station bookmarking, live sensor lists, station discovery, and home screen widgets.
 
-[Unreleased]: https://github.com/nichu42/boxviewer/compare/v0.81...HEAD
+[Unreleased]: https://github.com/nichu42/boxviewer/compare/v0.82...HEAD
+[0.82]: https://github.com/nichu42/boxviewer/compare/v0.81...v0.82
 [0.81]: https://github.com/nichu42/boxviewer/compare/v0.80...v0.81
 [0.80]: https://github.com/nichu42/boxviewer/compare/v0.70...v0.80
 [0.70]: https://github.com/nichu42/boxviewer/compare/v0.61...v0.70
