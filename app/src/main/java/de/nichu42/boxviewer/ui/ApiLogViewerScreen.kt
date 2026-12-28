@@ -73,7 +73,10 @@ fun ApiLogViewerScreen(
 
     // Bottom sheet details state
     var selectedEntry by remember { mutableStateOf<ApiLogger.ApiLogEntry?>(null) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val sheetState = rememberBottomSheetState(
+        initialValue = SheetValue.Hidden,
+        enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+    )
     var showBottomSheet by remember { mutableStateOf(false) }
 
     // Function to reload logs

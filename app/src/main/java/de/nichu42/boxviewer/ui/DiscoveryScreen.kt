@@ -563,14 +563,21 @@ fun DiscoveryScreen(
                                         if (index != -1) index else 2
                                     }
                                     Text(stringResource(R.string.discovery_15m_short), style = MaterialTheme.typography.bodySmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Slider(
+                                    val lastUpdatedSliderState = rememberSliderState(
                                         value = currentStepIndex.toFloat(),
+                                        steps = lastUpdatedSteps.lastIndex - 1,
+                                        trackRange = 0f..lastUpdatedSteps.lastIndex.toFloat()
+                                    )
+                                    LaunchedEffect(currentStepIndex) {
+                                        lastUpdatedSliderState.value = currentStepIndex.toFloat()
+                                    }
+                                    Slider(
+                                        state = lastUpdatedSliderState,
                                         onValueChange = { indexFloat ->
+                                            lastUpdatedSliderState.value = indexFloat
                                             val idx = indexFloat.toInt().coerceIn(0, lastUpdatedSteps.lastIndex)
                                             viewModel.setLastUpdatedMinutes(lastUpdatedSteps[idx])
                                         },
-                                        valueRange = 0f..lastUpdatedSteps.lastIndex.toFloat(),
-                                        steps = lastUpdatedSteps.lastIndex - 1,
                                         modifier = Modifier
                                             .weight(1f)
                                             .padding(horizontal = 8.dp)
@@ -585,14 +592,19 @@ fun DiscoveryScreen(
                                      
                                     val radiusSteps = listOf(2, 5, 10, 25, 50, 75, 100, 250)
                                     val currentRadiusIdx = remember(searchRadiusKm) {
-                                         radiusSteps.mapIndexed { index, value -> index to kotlin.math.abs(value - searchRadiusKm) }
-                                             .minByOrNull { it.second }?.first ?: 0
+                                        radiusSteps.mapIndexed { index, value -> index to kotlin.math.abs(value - searchRadiusKm) }
+                                            .minByOrNull { it.second }?.first ?: 0
                                     }
-                                    var sliderIndex by remember(currentRadiusIdx) {
-                                         mutableFloatStateOf(currentRadiusIdx.toFloat())
+                                    val radiusSliderState = rememberSliderState(
+                                        value = currentRadiusIdx.toFloat(),
+                                        steps = radiusSteps.size - 2,
+                                        trackRange = 0f..(radiusSteps.size - 1).toFloat()
+                                    )
+                                    LaunchedEffect(currentRadiusIdx) {
+                                        radiusSliderState.value = currentRadiusIdx.toFloat()
                                     }
-                                    val displayRadius = remember(sliderIndex) {
-                                         radiusSteps[(sliderIndex + 0.5f).toInt().coerceIn(0, radiusSteps.lastIndex)]
+                                    val displayRadius = remember(radiusSliderState.value) {
+                                         radiusSteps[(radiusSliderState.value + 0.5f).toInt().coerceIn(0, radiusSteps.lastIndex)]
                                     }
 
                                     Row(
@@ -620,12 +632,10 @@ fun DiscoveryScreen(
                                      ) {
                                          Text(stringResource(R.string.discovery_2km_short), style = MaterialTheme.typography.bodySmall, fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                          Slider(
-                                             value = sliderIndex,
-                                             onValueChange = { sliderIndex = it },
-                                             valueRange = 0f..(radiusSteps.size - 1).toFloat(),
-                                             steps = radiusSteps.size - 2,
-                                             onValueChangeFinished = {
-                                                 val chosenRadius = radiusSteps[(sliderIndex + 0.5f).toInt().coerceIn(0, radiusSteps.lastIndex)]
+                                              state = radiusSliderState,
+                                              onValueChange = { radiusSliderState.value = it },
+                                              onValueChangeFinished = {
+                                                 val chosenRadius = radiusSteps[(radiusSliderState.value + 0.5f).toInt().coerceIn(0, radiusSteps.lastIndex)]
                                                  viewModel.setSearchRadiusKm(chosenRadius)
                                                  viewModel.updateRadiusAndQuery(chosenRadius, isLocationSearch)
                                              },

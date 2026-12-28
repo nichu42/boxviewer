@@ -49,6 +49,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -368,14 +369,20 @@ fun SettingsScreen(
                             }
                         }
                         Spacer(modifier = Modifier.height(8.dp))
-                        Slider(
+                        val textScaleSliderState = rememberSliderState(
                             value = textScale,
-                            onValueChange = { textScale = it },
+                            trackRange = FontScaleHelper.VALUE_RANGE
+                        )
+                        LaunchedEffect(textScale) {
+                            textScaleSliderState.value = textScale
+                        }
+                        Slider(
+                            state = textScaleSliderState,
+                            onValueChange = { textScaleSliderState.value = it; textScale = it },
                             onValueChangeFinished = {
                                 FontScaleHelper.setTextScale(context, textScale)
                                 (context as? android.app.Activity)?.recreate()
                             },
-                            valueRange = FontScaleHelper.VALUE_RANGE,
                             modifier = Modifier.fillMaxWidth(),
                             colors = SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.primary,

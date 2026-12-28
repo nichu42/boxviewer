@@ -1193,10 +1193,16 @@ fun WidgetConfigScreen(
                         
                         Spacer(modifier = Modifier.height(8.dp))
                         
-                        Slider(
+                        val textScaleSliderState = rememberSliderState(
                             value = textScale,
-                            onValueChange = { textScale = it },
-                            valueRange = 0.6f..2.0f,
+                            trackRange = 0.6f..2.0f
+                        )
+                        LaunchedEffect(textScale) {
+                            textScaleSliderState.value = textScale
+                        }
+                        Slider(
+                            state = textScaleSliderState,
+                            onValueChange = { textScaleSliderState.value = it; textScale = it },
                             modifier = Modifier.fillMaxWidth().testTag("widget_text_scale_slider"),
                             colors = SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.primary,
@@ -1437,10 +1443,19 @@ fun WidgetConfigScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     
-                                    Slider(
+                                    val brightnessSliderState = rememberSliderState(
                                         value = currentBrightness,
-                                        onValueChange = onBrightnessChanged,
-                                        valueRange = 0f..1f,
+                                        trackRange = 0f..1f
+                                    )
+                                    LaunchedEffect(currentBrightness) {
+                                        brightnessSliderState.value = currentBrightness
+                                    }
+                                    Slider(
+                                        state = brightnessSliderState,
+                                        onValueChange = { value ->
+                                            brightnessSliderState.value = value
+                                            onBrightnessChanged(value)
+                                        },
                                         modifier = Modifier.weight(1f),
                                         colors = SliderDefaults.colors(
                                             thumbColor = MaterialTheme.colorScheme.primary,
@@ -1486,12 +1501,19 @@ fun WidgetConfigScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     
-                                    Slider(
+                                    val transparencySliderState = rememberSliderState(
                                         value = 1f - widgetColor.alpha,
+                                        trackRange = 0f..1f
+                                    )
+                                    LaunchedEffect(widgetColor.alpha) {
+                                        transparencySliderState.value = 1f - widgetColor.alpha
+                                    }
+                                    Slider(
+                                        state = transparencySliderState,
                                         onValueChange = { transparency ->
+                                            transparencySliderState.value = transparency
                                             onAlphaChanged(1f - transparency)
                                         },
-                                        valueRange = 0f..1f,
                                         modifier = Modifier.weight(1f),
                                         colors = SliderDefaults.colors(
                                             thumbColor = MaterialTheme.colorScheme.primary,
@@ -1758,11 +1780,20 @@ fun WidgetConfigScreen(
                         
                         Spacer(modifier = Modifier.height(8.dp))
                         
-                        Slider(
+                        val refreshIntervalSliderState = rememberSliderState(
                             value = refreshIntervalMinutes.toFloat(),
-                            onValueChange = { refreshIntervalMinutes = it.roundToInt() },
-                            valueRange = 5f..60f,
                             steps = 10,
+                            trackRange = 5f..60f
+                        )
+                        LaunchedEffect(refreshIntervalMinutes) {
+                            refreshIntervalSliderState.value = refreshIntervalMinutes.toFloat()
+                        }
+                        Slider(
+                            state = refreshIntervalSliderState,
+                            onValueChange = {
+                                refreshIntervalSliderState.value = it
+                                refreshIntervalMinutes = it.roundToInt()
+                            },
                             modifier = Modifier.fillMaxWidth(),
                             colors = SliderDefaults.colors(
                                 thumbColor = MaterialTheme.colorScheme.primary,

@@ -26,7 +26,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
         val appTextScale = FontScaleHelper.getSavedTextScale(this)
 
         setContent {
-            val appTheme by viewModel.appTheme.collectAsState()
+            val appTheme by viewModel.appTheme.collectAsStateWithLifecycle()
             val isDarkTheme = when (appTheme) {
                 SenseBoxViewModel.AppTheme.SYSTEM -> androidx.compose.foundation.isSystemInDarkTheme()
                 SenseBoxViewModel.AppTheme.LIGHT -> false
@@ -162,8 +162,8 @@ class MainActivity : AppCompatActivity() {
                         }
 
                         val navController = rememberNavController()
-                        val boxIdFromWidget by pendingBoxIdFromWidget.collectAsState()
-                        val sensorIdFromWidget by pendingSensorIdFromWidget.collectAsState()
+                        val boxIdFromWidget by pendingBoxIdFromWidget.collectAsStateWithLifecycle()
+                        val sensorIdFromWidget by pendingSensorIdFromWidget.collectAsStateWithLifecycle()
 
                         LaunchedEffect(boxIdFromWidget, sensorIdFromWidget) {
                             if (!boxIdFromWidget.isNullOrEmpty()) {
@@ -183,7 +183,7 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
 
-                        val addBoxId by pendingAddBoxId.collectAsState()
+                        val addBoxId by pendingAddBoxId.collectAsStateWithLifecycle()
 
                         LaunchedEffect(addBoxId) {
                             if (!addBoxId.isNullOrEmpty()) {
@@ -426,7 +426,7 @@ class MainActivity : AppCompatActivity() {
                             }
                             composable("add/{boxId}") { backStackEntry ->
                                 val boxId = backStackEntry.arguments?.getString("boxId") ?: ""
-                                val savedBoxesState by viewModel.savedBoxes.collectAsState()
+                                val savedBoxesState by viewModel.savedBoxes.collectAsStateWithLifecycle()
                                 var userActionTaken by remember { mutableStateOf(false) }
 
                                 LaunchedEffect(savedBoxesState, boxId) {
